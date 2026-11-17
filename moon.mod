@@ -4,7 +4,7 @@ version = "0.1.0"
 
 readme = "README.mbt.md"
 
-repository = "https://github.com/toadium/emoji.mbt"
+repository = "https://github.com/walkzzz/emoji.mbt"
 
 license = "Apache-2.0"
 
