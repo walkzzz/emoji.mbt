@@ -174,3 +174,39 @@ pub fn Emoji::shortcode(self : Emoji) -> String? {
     Some(self.shortcodes[0])
   }
 }
+
+///|
+/// 人类可读肤色名（与上游 Debug 输出一致）。
+///
+/// Human-readable skin tone name, matching upstream Debug output.
+/// (MoonBit-specific, @since 0.1.0 moonbit)
+pub fn SkinTone::to_string(self : SkinTone) -> String {
+  match self {
+    Default => "Default"
+    Light => "Light"
+    MediumLight => "MediumLight"
+    Medium => "Medium"
+    MediumDark => "MediumDark"
+    Dark => "Dark"
+    LightAndMediumLight => "LightAndMediumLight"
+    LightAndMedium => "LightAndMedium"
+    LightAndMediumDark => "LightAndMediumDark"
+    LightAndDark => "LightAndDark"
+    MediumLightAndLight => "MediumLightAndLight"
+    MediumLightAndMedium => "MediumLightAndMedium"
+    MediumLightAndMediumDark => "MediumLightAndMediumDark"
+    MediumLightAndDark => "MediumLightAndDark"
+    MediumAndLight => "MediumAndLight"
+    MediumAndMediumLight => "MediumAndMediumLight"
+    MediumAndMediumDark => "MediumAndMediumDark"
+    MediumAndDark => "MediumAndDark"
+    MediumDarkAndLight => "MediumDarkAndLight"
+    MediumDarkAndMediumLight => "MediumDarkAndMediumLight"
+    MediumDarkAndMedium => "MediumDarkAndMedium"
+    MediumDarkAndDark => "MediumDarkAndDark"
+    DarkAndLight => "DarkAndLight"
+    DarkAndMediumLight => "DarkAndMediumLight"
+    DarkAndMedium => "DarkAndMedium"
+    DarkAndMediumDark => "DarkAndMediumDark"
+  }
+}

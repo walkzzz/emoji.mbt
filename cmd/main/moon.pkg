@@ -1,5 +1,6 @@
-// import {
-//   "walkzzz/emoji" @lib,
-// }
+import {
+  "moonbitlang/core/env",
+  "walkzzz/emoji.mbt" @emoji,
+}
 
 pkgtype(kind: "executable")

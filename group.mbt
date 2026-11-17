@@ -68,3 +68,22 @@ fn group_from_idx(i : Int32) -> Group {
     _ => Flags
   }
 }
+
+///|
+/// 人类可读分组名（与上游 Debug 输出一致）。
+///
+/// Human-readable group name, matching upstream Debug output.
+/// (MoonBit-specific, @since 0.1.0 moonbit)
+pub fn Group::to_string(self : Group) -> String {
+  match self {
+    SmileysAndEmotion => "SmileysAndEmotion"
+    PeopleAndBody => "PeopleAndBody"
+    AnimalsAndNature => "AnimalsAndNature"
+    FoodAndDrink => "FoodAndDrink"
+    TravelAndPlaces => "TravelAndPlaces"
+    Activities => "Activities"
+    Objects => "Objects"
+    Symbols => "Symbols"
+    Flags => "Flags"
+  }
+}
