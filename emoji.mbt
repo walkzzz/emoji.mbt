@@ -78,14 +78,9 @@ fn emoji_at(i : Int32) -> Emoji {
 /// Returns an iterator over all emojis, ordered by Unicode CLDR data,
 /// excluding non-default skin tones. (Upstream `iter()`)
 pub fn iter() -> Iter[Emoji] {
-  let n = @data.emojis_glyphs.length()
   let arr : Array[Emoji] = []
-  for i in 0..<n {
-    let bi = @data.emojis_base_idxs[i]
-    let ti = @data.emojis_tone_idxs[i]
-    if bi < 0 || ti == 0 {
-      arr.push(emoji_at(i))
-    }
+  for i in 0..<@data.default_idxs.length() {
+    arr.push(emoji_at(@data.default_idxs[i]))
   }
   arr.iter()
 }
@@ -96,7 +91,7 @@ pub fn iter() -> Iter[Emoji] {
 /// Total number of emojis with default skin tone.
 /// (MoonBit-specific, @since 0.1.0 moonbit)
 pub fn count() -> Int32 {
-  iter().count()
+  @data.default_idxs.length()
 }
 
 ///|

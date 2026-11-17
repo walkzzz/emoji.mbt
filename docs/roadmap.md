@@ -9,10 +9,10 @@
 |--------|------|------|--------|
 | S0 | API 盘点：0.9.1 源码实证 + 标准库探针 + 数据管线定案 | ✅ 完成 2026-11-17 | （文档提交） |
 | S1 | 骨架：目录改名、moon.mod 元数据、rules.md、roadmap | ✅ 完成 2026-11-17 | 277a5a2 |
-| S2 | 数据管线：gen.mbtx 解析 gen.rs → data 静态表 + 一致性测试 | ✅ 完成 2026-11-17 | （本次提交） |
-| S3 | 核心 API：Emoji/iter/get/get_by_shortcode + 索引 | ⬜ | |
-| S4 | 分组与皮肤：Group::iter/emojis、skin_tone/skin_tones/with_skin_tone | ⬜ | |
-| S5 | 增值 API：count/random/search/get_by_name、Version 比较与过滤 | ⬜ | |
+| S2 | 数据管线：gen.mbtx 解析 gen.rs → data 静态表 + 一致性测试 | ✅ 完成 2026-11-17 | 46e155d |
+| S3 | 核心 API：Emoji/iter/get/get_by_shortcode + 索引 | ✅ 完成 2026-11-17 | d07fa6f |
+| S4 | 分组与皮肤：Group::iter/emojis、skin_tone/skin_tones/with_skin_tone | ✅ 完成 2026-11-17 | d07fa6f |
+| S5 | 增值 API：count/random/search/get_by_name、Version 比较与过滤 | 🔄 进行中 2026-11-17 | |
 | S6 | CLI：cmd/main（ls/search/find/show/count） | ⬜ | |
 | S7 | 文档与验证：README.mbt.md 可执行文档、api_reference、（可选）moon prove | ⬜ | |
 | S8 | 发布：Warning 终审 → 质量门禁三步 → 发布 7 步 → moon publish | ⬜ | |

@@ -128,3 +128,42 @@ test "to_string: 返回 emoji 本体" {
   let rocket = @emoji.get("🚀").unwrap()
   assert_eq(rocket.to_string(), "🚀")
 }
+
+///|
+test "get_by_name: 精确名称查询（增值 API）" {
+  let rocket = @emoji.get_by_name("rocket").unwrap()
+  assert_eq(rocket.glyph, "🚀")
+  assert_true(@emoji.get_by_name("no such name") is None)
+}
+
+///|
+test "search: 大小写不敏感子串搜索（增值 API）" {
+  let results = @emoji.search("GRINNING FACE")
+  assert_true(results.length() > 0)
+  assert_eq(results[0].glyph, "😀")
+  // 仅默认肤色子集：肤色变体名不出现
+  assert_eq(@emoji.search("waving hand: light skin tone").length(), 0)
+}
+
+///|
+test "random_with: chacha8 种子可复现（增值 API）" {
+  let seed = b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20"
+  let r1 : @random.Rand = @random.Rand::chacha8(seed~)
+  let a = @emoji.random_with(r1).unwrap()
+  let r2 : @random.Rand = @random.Rand::chacha8(seed~)
+  let b = @emoji.random_with(r2).unwrap()
+  assert_eq(a.glyph, b.glyph)
+}
+
+///|
+test "iter_version_ge: 版本过滤（增值 API）" {
+  let all = @emoji.iter_version_ge(@emoji.Version::new(0, 0))
+  assert_eq(all.count(), @emoji.count())
+  let recent = @emoji.iter_version_ge(@emoji.Version::new(18, 0)).collect()
+  assert_true(recent.length() > 0)
+  let mut i = 0
+  while i < recent.length() {
+    assert_true(recent[i].unicode_version() >= @emoji.Version::new(18, 0))
+    i += 1
+  }
+}

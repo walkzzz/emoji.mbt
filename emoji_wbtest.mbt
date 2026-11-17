@@ -200,3 +200,23 @@ test "data: 索引值域不变量" {
     i += 1
   }
 }
+
+///|
+test "data: default_idxs 严格递增且等于默认子集" {
+  let di = @data.default_idxs
+  assert_eq(di.length(), count())
+  let mut i = 1
+  while i < di.length() {
+    assert_true(di[i] > di[i - 1])
+    i += 1
+  }
+  // 与 iter 过滤语义一致：全部为无肤色族或默认肤色
+  let mut j = 0
+  while j < di.length() {
+    let idx = di[j]
+    assert_true(
+      @data.emojis_base_idxs[idx] < 0 || @data.emojis_tone_idxs[idx] == 0,
+    )
+    j += 1
+  }
+}

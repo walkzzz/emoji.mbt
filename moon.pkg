@@ -1,8 +1,10 @@
 import {
+  "moonbitlang/core/random",
   "moonbitlang/core/debug",
   "walkzzz/emoji.mbt/data",
 }
 
 import {
   "walkzzz/emoji.mbt" @emoji,
+  "moonbitlang/core/random",
 } for "test"
