@@ -14,8 +14,8 @@
 | S4 | 分组与皮肤：Group::iter/emojis、skin_tone/skin_tones/with_skin_tone | ✅ 完成 2026-11-17 | d07fa6f |
 | S5 | 增值 API：count/random/search/get_by_name、Version 比较与过滤 | ✅ 完成 2026-11-17 | f7901dd |
 | S6 | CLI：cmd/main（ls/search/find/show/count） | ✅ 完成 2026-11-17 | a5f2a1c |
-| S7 | 文档与验证：README.mbt.md 可执行文档、api_reference、（可选）moon prove | ⬜ | |
-| S8 | 发布：Warning 终审 → 质量门禁三步 → 发布 7 步 → moon publish | ⬜ | |
+| S7 | 文档与验证：README.mbt.md 可执行文档、api_reference、（可选）moon prove | ✅ 完成 2026-11-17 | 8e14fee |
+| S8 | 发布：Warning 终审 → 质量门禁三步 → 发布 7 步 → moon publish | 🔄 进行中 2026-11-17 | |
 
 ## S0 已交付
 
