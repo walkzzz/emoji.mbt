@@ -120,3 +120,11 @@ pub fn Emoji::unicode_version(self : Emoji) -> Version {
   }
   ev
 }
+
+///|
+/// 返回 emoji 本体的 UTF-8 编码字节。
+///
+/// Returns this emoji as UTF-8 encoded bytes. (Upstream `as_bytes()`)
+pub fn Emoji::utf8_bytes(self : Emoji) -> Bytes {
+  @utf8.encode(self.glyph)
+}

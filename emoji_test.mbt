@@ -167,3 +167,9 @@ test "iter_version_ge: 版本过滤（增值 API）" {
     i += 1
   }
 }
+
+///|
+test "utf8_bytes: UTF-8 字节编码（上游 🚀 as_bytes 示例）" {
+  let rocket = @emoji.get("🚀").unwrap()
+  assert_eq(rocket.utf8_bytes(), b"\xf0\x9f\x9a\x80")
+}

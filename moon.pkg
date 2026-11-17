@@ -1,6 +1,7 @@
 import {
   "moonbitlang/core/random",
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
   "walkzzz/emoji.mbt/data",
 }
 
