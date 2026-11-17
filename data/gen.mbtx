@@ -1,0 +1,486 @@
+----
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs" @afs,
+  "moonbitlang/x/fs" @xfs,
+}
+----
+
+///|
+/// S2 数据管线：解析 emojis 0.9.1 gen 数据 → 生成 data/emoji_data.mbt + data/index_data.mbt
+/// 用法：moon run data/gen.mbtx
+
+///|
+let group_names : Array[String] = [
+  "SmileysAndEmotion", "PeopleAndBody", "AnimalsAndNature", "FoodAndDrink",
+  "TravelAndPlaces", "Activities", "Objects", "Symbols", "Flags",
+]
+
+///|
+let tone_names : Array[String] = [
+  "Default", "Light", "MediumLight", "Medium", "MediumDark", "Dark",
+  "LightAndMediumLight", "LightAndMedium", "LightAndMediumDark", "LightAndDark",
+  "MediumLightAndLight", "MediumLightAndMedium", "MediumLightAndMediumDark", "MediumLightAndDark",
+  "MediumAndLight", "MediumAndMediumLight", "MediumAndMediumDark", "MediumAndDark",
+  "MediumDarkAndLight", "MediumDarkAndMediumLight", "MediumDarkAndMedium", "MediumDarkAndDark",
+  "DarkAndLight", "DarkAndMediumLight", "DarkAndMedium", "DarkAndMediumDark",
+]
+
+///|
+fn fail(msg : String) -> Unit {
+  println("FATAL: " + msg)
+  abort(msg)
+}
+
+///|
+fn[T] fail_ret(msg : String) -> T {
+  println("FATAL: " + msg)
+  abort(msg)
+}
+
+///|
+/// UTF-16 单元级 needle 搜索，返回起始下标或 -1
+fn find_sub(src : String, needle : String, from : Int) -> Int {
+  let n = src.length()
+  let m = needle.length()
+  if m == 0 {
+    return from
+  }
+  let mut i = from
+  while i + m <= n {
+    let mut ok = true
+    let mut j = 0
+    while j < m {
+      if src[i + j] != needle[j] {
+        ok = false
+        break
+      }
+      j += 1
+    }
+    if ok {
+      return i
+    }
+    i += 1
+  }
+  -1
+}
+
+///|
+/// 从 start 起找下一个 '"'，返回其下标
+fn find_quote(src : String, start : Int) -> Int {
+  let n = src.length()
+  let mut i = start
+  while i < n {
+    if src[i] == '"' {
+      return i
+    }
+    i += 1
+  }
+  -1
+}
+
+///|
+/// 从 start 起跳过非 ASCII 数字字符后读一个 Int，返回 (值, 下一位置)
+fn parse_int_at(src : String, start : Int) -> (Int, Int) {
+  let n = src.length()
+  let mut i = start
+  while i < n && (src[i] < '0' || src[i] > '9') {
+    i += 1
+  }
+  let mut v = 0
+  let mut j = i
+  while j < n && src[j] >= '0' && src[j] <= '9' {
+    v = v * 10 + (src[j] - '0').to_int()
+    j += 1
+  }
+  (v, j)
+}
+
+///|
+fn slice_between(src : String, a : Int, b : Int) -> String {
+  src[a:b].to_owned()
+}
+
+///|
+fn group_idx(name : String) -> Int {
+  let mut k = 0
+  while k < group_names.length() {
+    if group_names[k] == name {
+      return k
+    }
+    k += 1
+  }
+  fail_ret("unknown group: " + name)
+}
+
+///|
+fn tone_idx(name : String) -> Int {
+  let mut k = 0
+  while k < tone_names.length() {
+    if tone_names[k] == name {
+      return k
+    }
+    k += 1
+  }
+  fail_ret("unknown skin tone: " + name)
+}
+
+///|
+/// 解析 mod.rs 中一条 Emoji 记录行
+fn parse_emoji_row(line : String) -> (String, String, Int, Int, Int, Int, Int, Int, Array[String]) {
+  let p1 = find_sub(line, "emoji: \"", 0)
+  if p1 < 0 {
+    fail("row missing emoji field")
+  }
+  let q1 = find_quote(line, p1 + 8)
+  if q1 < 0 {
+    fail("row missing emoji closing quote")
+  }
+  let glyph = slice_between(line, p1 + 8, q1)
+  let p2 = find_sub(line, "name: \"", q1)
+  if p2 < 0 {
+    fail("row missing name field")
+  }
+  let q2 = find_quote(line, p2 + 7)
+  if q2 < 0 {
+    fail("row missing name closing quote")
+  }
+  let name = slice_between(line, p2 + 7, q2)
+  let p3 = find_sub(line, "major: ", q2)
+  if p3 < 0 {
+    fail("row missing emoji_version major")
+  }
+  let (ev_major, after_major) = parse_int_at(line, p3 + 7)
+  let p4 = find_sub(line, "minor: ", after_major)
+  if p4 < 0 {
+    fail("row missing emoji_version minor")
+  }
+  let (ev_minor, _) = parse_int_at(line, p4 + 7)
+  let p5 = find_sub(line, "group: Group::", q2)
+  if p5 < 0 {
+    fail("row missing group")
+  }
+  let comma5 = find_sub(line, ",", p5 + 14)
+  if comma5 < 0 {
+    fail("row missing group terminator")
+  }
+  let g = group_idx(slice_between(line, p5 + 14, comma5))
+  let p6 = find_sub(line, "skin_tone: ", comma5)
+  if p6 < 0 {
+    fail("row missing skin_tone")
+  }
+  let mut base_idx = -1
+  let mut variant_n = 0
+  let mut tone = -1
+  if line[p6 + 11] == 'N' {
+    // None：无肤色族
+  } else {
+    let after_some = p6 + 11 + 5
+    let (b, after_b) = parse_int_at(line, after_some)
+    let (vn, after_n) = parse_int_at(line, after_b)
+    let p_tone = find_sub(line, "SkinTone::", after_n)
+    if p_tone < 0 {
+      fail("row missing SkinTone name")
+    }
+    let tone_end = find_sub(line, ")", p_tone + 10)
+    if tone_end < 0 {
+      fail("row missing SkinTone terminator")
+    }
+    base_idx = b
+    variant_n = vn
+    tone = tone_idx(slice_between(line, p_tone + 10, tone_end))
+  }
+  let p7 = find_sub(line, "shortcodes: ", 0)
+  if p7 < 0 {
+    fail("row missing shortcodes")
+  }
+  let sc : Array[String] = []
+  if line[p7 + 12] == 'S' {
+    let mut pos = p7 + 12 + 6
+    let mut cont = true
+    while cont {
+      let qs = find_quote(line, pos)
+      if qs < 0 {
+        fail("row missing shortcode quote")
+      }
+      let qe = find_quote(line, qs + 1)
+      if qe < 0 {
+        fail("row missing shortcode closing quote")
+      }
+      sc.push(slice_between(line, qs + 1, qe))
+      let comma = find_sub(line, ",", qe)
+      let rparen = find_sub(line, ")", qe)
+      if comma >= 0 && (rparen < 0 || comma < rparen) {
+        pos = comma + 1
+      } else {
+        cont = false
+      }
+    }
+  }
+  (glyph, name, ev_major, ev_minor, g, base_idx, variant_n, tone, sc)
+}
+
+///|
+/// 解析 phf entries:&[("k",N),...] 段，返回全部键值对
+fn parse_entries(src : String) -> Array[(String, Int)] {
+  let base = find_sub(src, "entries:&[", 0)
+  if base < 0 {
+    fail_ret("missing entries section")
+  }
+  let arr : Array[(String, Int)] = []
+  let mut pos = base + 10
+  let mut cont = true
+  while cont {
+    let p = find_sub(src, "(\"", pos)
+    if p < 0 {
+      cont = false
+    } else {
+      let q = find_quote(src, p + 2)
+      if q < 0 {
+        fail_ret("entries missing closing quote")
+      }
+      let (idx, after) = parse_int_at(src, q + 1)
+      arr.push((slice_between(src, p + 2, q), idx))
+      pos = after
+    }
+  }
+  arr
+}
+
+///|
+/// 解析 mod.rs 的 emoji_version → unicode_version 特殊映射表
+fn parse_version_map(src : String) -> Array[(Int, Int, Int, Int)] {
+  let arr : Array[(Int, Int, Int, Int)] = []
+  let lines = src.split("\n").collect()
+  let mut li = 0
+  while li < lines.length() {
+    let line = lines[li].to_owned()
+    let p = find_sub(line, "=> UnicodeVersion::new(", 0)
+    if p >= 0 {
+      let (a, after_a) = parse_int_at(line, 0)
+      let (b, _) = parse_int_at(line, after_a)
+      let (u, after_u) = parse_int_at(line, p + 23)
+      let (v, _) = parse_int_at(line, after_u)
+      arr.push((a, b, u, v))
+    }
+    li += 1
+  }
+  arr
+}
+
+///|
+fn emit_string_array(name : String, arr : Array[String], out : StringBuilder) -> Unit {
+  out.write_string("///|\npub let ")
+  out.write_string(name)
+  out.write_string(" : Array[String] = [\n")
+  let mut i = 0
+  while i < arr.length() {
+    out.write_string("  \"")
+    out.write_string(arr[i])
+    out.write_string("\",\n")
+    i += 1
+  }
+  out.write_string("]\n\n")
+}
+
+///|
+fn emit_string_array_array(name : String, arr : Array[Array[String]], out : StringBuilder) -> Unit {
+  out.write_string("///|\npub let ")
+  out.write_string(name)
+  out.write_string(" : Array[Array[String]] = [\n")
+  let mut i = 0
+  while i < arr.length() {
+    out.write_string("  [")
+    let mut j = 0
+    while j < arr[i].length() {
+      out.write_string("\"")
+      out.write_string(arr[i][j])
+      out.write_string("\"")
+      if j + 1 < arr[i].length() {
+        out.write_string(", ")
+      }
+      j += 1
+    }
+    out.write_string("],\n")
+    i += 1
+  }
+  out.write_string("]\n\n")
+}
+
+///|
+fn emit_int_array(name : String, arr : Array[Int], out : StringBuilder) -> Unit {
+  out.write_string("///|\npub let ")
+  out.write_string(name)
+  out.write_string(" : Array[Int] = [")
+  let mut i = 0
+  while i < arr.length() {
+    out.write_string(arr[i].to_string())
+    if i + 1 < arr.length() {
+      out.write_string(", ")
+    }
+    i += 1
+  }
+  out.write_string("]\n\n")
+}
+
+///|
+fn emit_pair_array(name : String, arr : Array[(Int, Int)], out : StringBuilder) -> Unit {
+  out.write_string("///|\npub let ")
+  out.write_string(name)
+  out.write_string(" : Array[(Int, Int)] = [\n")
+  let mut i = 0
+  while i < arr.length() {
+    out.write_string("  (")
+    out.write_string(arr[i].0.to_string())
+    out.write_string(", ")
+    out.write_string(arr[i].1.to_string())
+    out.write_string("),\n")
+    i += 1
+  }
+  out.write_string("]\n\n")
+}
+
+///|
+fn emit_quad_array(name : String, arr : Array[(Int, Int, Int, Int)], out : StringBuilder) -> Unit {
+  out.write_string("///|\npub let ")
+  out.write_string(name)
+  out.write_string(" : Array[(Int, Int, Int, Int)] = [\n")
+  let mut i = 0
+  while i < arr.length() {
+    out.write_string("  (")
+    out.write_string(arr[i].0.to_string())
+    out.write_string(", ")
+    out.write_string(arr[i].1.to_string())
+    out.write_string(", ")
+    out.write_string(arr[i].2.to_string())
+    out.write_string(", ")
+    out.write_string(arr[i].3.to_string())
+    out.write_string("),\n")
+    i += 1
+  }
+  out.write_string("]\n\n")
+}
+
+///|
+fn emit_key_index(name : String, pairs : Array[(String, Int)], out : StringBuilder) -> Unit {
+  out.write_string("///|\npub let ")
+  out.write_string(name)
+  out.write_string(" : Array[(String, Int)] = [\n")
+  let mut i = 0
+  while i < pairs.length() {
+    out.write_string("  (\"")
+    out.write_string(pairs[i].0)
+    out.write_string("\", ")
+    out.write_string(pairs[i].1.to_string())
+    out.write_string("),\n")
+    i += 1
+  }
+  out.write_string("]\n\n")
+}
+
+///|
+async fn main raise {
+  let mod_src = @xfs.read_file_to_string("data/upstream/emojis-0.9.1/src/gen/mod.rs")
+  let uni_src = @xfs.read_file_to_string("data/upstream/emojis-0.9.1/src/gen/unicode.rs")
+  let sc_src = @xfs.read_file_to_string("data/upstream/emojis-0.9.1/src/gen/shortcode.rs")
+
+  // 1. 解析 EMOJIS 行
+  let glyphs : Array[String] = []
+  let names : Array[String] = []
+  let evers : Array[(Int, Int)] = []
+  let groups : Array[Int] = []
+  let base_idxs : Array[Int] = []
+  let variant_ns : Array[Int] = []
+  let tone_idxs : Array[Int] = []
+  let shortcodes : Array[Array[String]] = []
+  let lines = mod_src.split("\n").collect()
+  let mut li = 0
+  while li < lines.length() {
+    let line = lines[li].to_owned()
+    if find_sub(line, "Emoji { emoji: ", 0) >= 0 {
+      let (g, nm, evm, evn, gr, bi, vn, ti, sc) = parse_emoji_row(line)
+      glyphs.push(g)
+      names.push(nm)
+      evers.push((evm, evn))
+      groups.push(gr)
+      base_idxs.push(bi)
+      variant_ns.push(vn)
+      tone_idxs.push(ti)
+      shortcodes.push(sc)
+    }
+    li += 1
+  }
+  let n = glyphs.length()
+  if n < 2000 {
+    fail("EMOJIS count too small: " + n.to_string())
+  }
+
+  // 2. 解析索引表
+  let glyph_index = parse_entries(uni_src)
+  let shortcode_index = parse_entries(sc_src)
+  glyph_index.sort()
+  shortcode_index.sort()
+
+  // 3. 一致性校验（fail-fast）
+  let mut i = 0
+  while i < n {
+    let bi = base_idxs[i]
+    let vn = variant_ns[i]
+    if bi >= 0 {
+      if bi + vn > n {
+        fail("variant range overflow at " + i.to_string())
+      }
+      if tone_idxs[i] < 0 || tone_idxs[i] >= vn {
+        fail("tone index out of family at " + i.to_string())
+      }
+    }
+    i += 1
+  }
+  i = 0
+  while i < glyph_index.length() {
+    let idx = glyph_index[i].1
+    if idx < 0 || idx >= n {
+      fail("glyph_index idx out of range at " + i.to_string())
+    }
+    if i > 0 && glyph_index[i].0 == glyph_index[i - 1].0 {
+      fail("duplicate glyph key: " + glyph_index[i].0)
+    }
+    i += 1
+  }
+  i = 0
+  while i < shortcode_index.length() {
+    let idx = shortcode_index[i].1
+    if idx < 0 || idx >= n {
+      fail("shortcode_index idx out of range at " + i.to_string())
+    }
+    i += 1
+  }
+
+  // 4. 版本映射表
+  let ev_uv = parse_version_map(mod_src)
+
+  // 5. 生成 data/emoji_data.mbt
+  let header = "// GENERATED by data/gen.mbtx from emojis 0.9.1 src/gen/*.rs — DO NOT EDIT.\n// Data provenance: Unicode 18.0 (Unicode License v3) + gemoji v4.1.0 (MIT) via Rust emojis (MIT OR Apache-2.0).\n// Regenerate with: moon run data/gen.mbtx\n\n"
+  let out1 : StringBuilder = StringBuilder()
+  out1.write_string(header)
+  emit_string_array("emojis_glyphs", glyphs, out1)
+  emit_string_array("emojis_names", names, out1)
+  emit_pair_array("emojis_emoji_versions", evers, out1)
+  emit_int_array("emojis_groups", groups, out1)
+  emit_int_array("emojis_base_idxs", base_idxs, out1)
+  emit_int_array("emojis_variant_ns", variant_ns, out1)
+  emit_int_array("emojis_tone_idxs", tone_idxs, out1)
+  emit_string_array_array("emojis_shortcodes", shortcodes, out1)
+  @afs.write_file("data/emoji_data.mbt", out1.to_string())
+
+  // 6. 生成 data/index_data.mbt
+  let out2 : StringBuilder = StringBuilder()
+  out2.write_string(header)
+  emit_key_index("glyph_index", glyph_index, out2)
+  emit_key_index("shortcode_index", shortcode_index, out2)
+  emit_quad_array("emoji_version_to_unicode_version", ev_uv, out2)
+  out2.write_string("///|\npub let unicode_version_major : Int = 18\n\n///|\npub let unicode_version_minor : Int = 0\n")
+  @afs.write_file("data/index_data.mbt", out2.to_string())
+
+  println("generated: " + n.to_string() + " emojis, " + glyph_index.length().to_string() + " glyph keys, " + shortcode_index.length().to_string() + " shortcodes, " + ev_uv.length().to_string() + " version mappings")
+}

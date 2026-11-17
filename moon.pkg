@@ -1,1 +1,3 @@
-
+import {
+  "walkzzz/emoji.mbt/data",
+} for "wbtest"

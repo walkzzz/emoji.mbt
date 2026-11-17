@@ -8,8 +8,8 @@
 | Sprint | 内容 | 状态 | commit |
 |--------|------|------|--------|
 | S0 | API 盘点：0.9.1 源码实证 + 标准库探针 + 数据管线定案 | ✅ 完成 2026-11-17 | （文档提交） |
-| S1 | 骨架：目录改名、moon.mod 元数据、rules.md、roadmap | ✅ 完成 2026-11-17 | （本次提交） |
-| S2 | 数据管线：gen.mbtx 解析 gen.rs → data 静态表 + 一致性测试 | ⬜ | |
+| S1 | 骨架：目录改名、moon.mod 元数据、rules.md、roadmap | ✅ 完成 2026-11-17 | 277a5a2 |
+| S2 | 数据管线：gen.mbtx 解析 gen.rs → data 静态表 + 一致性测试 | ✅ 完成 2026-11-17 | （本次提交） |
 | S3 | 核心 API：Emoji/iter/get/get_by_shortcode + 索引 | ⬜ | |
 | S4 | 分组与皮肤：Group::iter/emojis、skin_tone/skin_tones/with_skin_tone | ⬜ | |
 | S5 | 增值 API：count/random/search/get_by_name、Version 比较与过滤 | ⬜ | |
