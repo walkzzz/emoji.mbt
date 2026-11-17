@@ -3,7 +3,7 @@
 // Regenerate with: moon run data/gen.mbtx
 
 ///|
-pub let glyph_index : Array[(String, Int)] = [
+pub let glyph_index : Array[(String, Int32)] = [
   ("©", 3603),
   ("®", 3604),
   ("‼", 3576),
@@ -5406,7 +5406,7 @@ pub let glyph_index : Array[(String, Int)] = [
 ]
 
 ///|
-pub let shortcode_index : Array[(String, Int)] = [
+pub let shortcode_index : Array[(String, Int32)] = [
   ("a", 3625),
   ("b", 3627),
   ("m", 3633),
@@ -7323,7 +7323,7 @@ pub let shortcode_index : Array[(String, Int)] = [
 ]
 
 ///|
-pub let emoji_version_to_unicode_version : Array[(Int, Int, Int, Int)] = [
+pub let emoji_version_to_unicode_version : Array[(Int32, Int32, Int32, Int32)] = [
   (0, 6, 6, 0),
   (0, 7, 7, 0),
   (1, 0, 8, 0),
@@ -7336,7 +7336,7 @@ pub let emoji_version_to_unicode_version : Array[(Int, Int, Int, Int)] = [
 ]
 
 ///|
-pub let unicode_version_major : Int = 18
+pub let unicode_version_major : Int32 = 18
 
 ///|
-pub let unicode_version_minor : Int = 0
+pub let unicode_version_minor : Int32 = 0

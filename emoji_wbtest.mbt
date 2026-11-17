@@ -4,10 +4,10 @@
 
 ///|
 /// 线性查找 glyph_index 键，返回 EMOJIS 下标
-fn wb_find_glyph(key : String) -> Int? {
+fn wb_find_glyph(key : String) -> Int32? {
   let pairs = @data.glyph_index
   let mut i = 0
-  let mut found : Int? = None
+  let mut found : Int32? = None
   while i < pairs.length() {
     if pairs[i].0 == key {
       found = Some(pairs[i].1)
@@ -20,10 +20,10 @@ fn wb_find_glyph(key : String) -> Int? {
 
 ///|
 /// 线性查找 shortcode_index 键
-fn wb_find_shortcode(key : String) -> Int? {
+fn wb_find_shortcode(key : String) -> Int32? {
   let pairs = @data.shortcode_index
   let mut i = 0
-  let mut found : Int? = None
+  let mut found : Int32? = None
   while i < pairs.length() {
     if pairs[i].0 == key {
       found = Some(pairs[i].1)
@@ -55,8 +55,11 @@ test "data: unicode 版本常量与 CLDR 顺序头部" {
   // 上游 iter() 文档示例：CLDR 顺序前 5 个
   assert_eq(
     [
-      @data.emojis_glyphs[0], @data.emojis_glyphs[1], @data.emojis_glyphs[2],
-      @data.emojis_glyphs[3], @data.emojis_glyphs[4],
+      @data.emojis_glyphs[0],
+      @data.emojis_glyphs[1],
+      @data.emojis_glyphs[2],
+      @data.emojis_glyphs[3],
+      @data.emojis_glyphs[4],
     ],
     ["😀", "😃", "😄", "😁", "😆"],
   )
