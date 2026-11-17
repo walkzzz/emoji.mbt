@@ -1,0 +1,5 @@
+// import {
+//   "walkzzz/emoji" @lib,
+// }
+
+pkgtype(kind: "executable")
