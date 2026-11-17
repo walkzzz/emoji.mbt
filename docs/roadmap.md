@@ -15,7 +15,14 @@
 | S5 | 增值 API：count/random/search/get_by_name、Version 比较与过滤 | ✅ 完成 2026-11-17 | f7901dd |
 | S6 | CLI：cmd/main（ls/search/find/show/count） | ✅ 完成 2026-11-17 | a5f2a1c |
 | S7 | 文档与验证：README.mbt.md 可执行文档、api_reference、（可选）moon prove | ✅ 完成 2026-11-17 | 8e14fee |
-| S8 | 发布：Warning 终审 → 质量门禁三步 → 发布 7 步 → moon publish | 🔄 进行中 2026-11-17 | |
+| S8 | 发布：Warning 终审 → 质量门禁三步 → 发布 7 步 → moon publish | ✅ 完成 2026-11-17 | a68449d（tag v0.1.0） |
+
+## 发布记录
+
+- **0.1.0 已发布至 mooncakes.io**（2026-11-17）：`moon publish` Server 200 OK；dry-run 预检 202 Accepted
+- 安装：`moon add walkzzz/emoji.mbt`
+- 质量门禁：PASS，94/100（优秀）；一票否决 0/7
+- 0.2.0 整改项：① 隔离 gen.mbtx 开发期依赖（async/x）；② moon coverage 量化覆盖率；③ iter() 惰性化
 
 ## S0 已交付
 
