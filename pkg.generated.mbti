@@ -9,6 +9,8 @@ import {
 // Values
 pub fn count() -> Int32
 
+pub fn extract(String) -> Array[Emoji]
+
 pub fn get(String) -> Emoji?
 
 pub fn get_by_name(String) -> Emoji?
@@ -39,7 +41,11 @@ pub struct Emoji {
   tone_idx : Int32
   shortcodes : Array[String]
 }
+pub fn Emoji::emoji_version(Self) -> Version
+pub fn Emoji::group(Self) -> Group
+pub fn Emoji::name(Self) -> String
 pub fn Emoji::shortcode(Self) -> String?
+pub fn Emoji::shortcodes(Self) -> Array[String]
 pub fn Emoji::skin_tone(Self) -> SkinTone?
 pub fn Emoji::skin_tones(Self) -> Iter[Self]?
 pub fn Emoji::to_repr(Self) -> @debug.Repr
@@ -61,6 +67,7 @@ pub(all) enum Group {
   Flags
 }
 pub fn Group::compare(Self, Self) -> Int32
+pub fn Group::count(Self) -> Int32
 pub fn Group::emojis(Self) -> Iter[Emoji]
 pub fn Group::equal(Self, Self) -> Bool
 pub fn Group::iter() -> Iter[Self]
@@ -125,6 +132,7 @@ pub fn Version::op_gt(Self, Self) -> Bool
 pub fn Version::op_le(Self, Self) -> Bool
 pub fn Version::op_lt(Self, Self) -> Bool
 pub fn Version::to_repr(Self) -> @debug.Repr
+pub fn Version::to_string(Self) -> String
 
 // Type aliases
 

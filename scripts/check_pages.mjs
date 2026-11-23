@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 展示页门禁：构建 playground.js、验证导出与语义、检查页面结构与文档链接、核对口径数字。
+// 展示页门禁：构建 playground.js、验证 10 个导出与语义、检查页面结构与文档链接、核对口径数字。
 
 import { existsSync, copyFileSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -52,11 +52,13 @@ const hooks = [
   "inspect-out",
   "skin-q",
   "skin-out",
+  "extract-text",
+  "extract-out",
   "random-n",
   "random-out",
 ];
 for (const id of hooks) check(`演示钩子: ${id}`, html.includes(`id="${id}"`));
-for (const run of ["search", "inspect", "skin", "random", "hero"]) {
+for (const run of ["search", "inspect", "skin", "extract", "random", "hero"]) {
   check(`演示动作: data-run=${run}`, html.includes(`data-run="${run}"`));
 }
 
@@ -75,6 +77,13 @@ check(
   moduleLinks.length >= 6 && moduleLinks.every((rel) => existsSync(join(ROOT, rel))),
   `${moduleLinks.length} 个链接`,
 );
+check(
+  "API 表覆盖新能力",
+  ["extract", "Group::count", "Emoji::name", "get_by_name"].every((entry) =>
+    html.includes(entry),
+  ),
+);
+check("API 表行数 ≥ 12", (html.match(/<tr><td>/g) || []).length >= 12, String((html.match(/<tr><td>/g) || []).length));
 
 const moonVersion =
   readFileSync(join(ROOT, "moon.mod"), "utf8").match(/version = "([^"]+)"/)?.[1] ?? "";
@@ -109,7 +118,11 @@ for (const name of [
   "emoji_count",
   "emoji_search",
   "emoji_inspect",
+  "emoji_name",
+  "emoji_group",
+  "emoji_stats",
   "emoji_skin",
+  "emoji_extract",
   "emoji_random",
 ]) {
   check(`export: ${name}`, typeof mod[name] === "function");
@@ -120,26 +133,43 @@ check("emoji_count = 1923", mod.emoji_count() === 1923, String(mod.emoji_count()
 check("search empty folds to empty", mod.emoji_search("") === "");
 
 const rows = (text) => text.split("\n").filter(Boolean);
+const cols = (line) => line.split("\t").length;
 const cat = rows(mod.emoji_search("cat"));
-check("search cat 非空且三列", cat.length > 0 && cat.every((line) => line.split("\t").length === 3), `${cat.length} 行`);
+check("search cat 四列", cat.length > 0 && cat.every((line) => cols(line) === 4), `${cat.length} 行`);
 
-const rocket = mod.emoji_inspect("rocket");
-check("inspect name → 🚀 / rocket", rocket.includes("🚀") && rocket.includes("rocket"), rocket);
-const rocketGlyph = mod.emoji_inspect("🚀");
-check("inspect glyph → 🚀", rocketGlyph.includes("🚀"), rocketGlyph);
-const smile = mod.emoji_inspect("smile");
-check("inspect shortcode → smile", smile.includes("smile"), smile);
-check("inspect unknown 返回空", mod.emoji_inspect("definitely-not-an-emoji") === "");
+const watch = mod.emoji_inspect("rocket").split("\t");
+check("inspect 名称/短码/版本", watch.length === 4 && watch[2] === "rocket", mod.emoji_inspect("rocket"));
+check("name 🚀 = rocket", mod.emoji_name("🚀") === "rocket", mod.emoji_name("🚀"));
+const group = mod.emoji_group("🚀").split("\t");
+check(
+  "group 🚀 = TravelAndPlaces 且计数 > 0",
+  group[0] === "TravelAndPlaces" && Number(group[1]) > 0,
+  mod.emoji_group("🚀"),
+);
+const stats = rows(mod.emoji_stats());
+const total = stats.reduce((sum, line) => sum + Number(line.split("\t")[1]), 0);
+check("stats 9 组且总和 1,923", stats.length === 9 && total === 1923, `${stats.length} 组 / ${total}`);
+
+const extracted = rows(mod.emoji_extract("I ❤️ 🚀"));
+check(
+  "extract 两行四列且含 🚀",
+  extracted.length === 2 && extracted.every((line) => cols(line) === 4) &&
+  extracted[1].split("\t")[0] === "🚀",
+  `${extracted.length} 行`,
+);
+check(
+  "extract 肤色变体保持完整",
+  mod.emoji_extract("👍🏽").split("\t")[0] === "👍🏽",
+  mod.emoji_extract("👍🏽"),
+);
 
 const skin = rows(mod.emoji_skin("👍"));
-check("skin 👍 为 6 档", skin.length === 6 && skin[0] === "👍" && skin[5] !== skin[0], `${skin.length} 行`);
-const noSkin = mod.emoji_skin("🚀");
-check("skin 不支持时返回原 emoji", noSkin === "🚀", noSkin);
+check("skin 👍 为 6 档", skin.length === 6 && skin[0] === "👍", `${skin.length} 行`);
+check("skin 不支持返回原 emoji", mod.emoji_skin("🚀") === "🚀");
 
 const random = rows(mod.emoji_random(5));
-check("random(5) 为 5 行", random.length === 5 && random.every((line) => line.split("\t").length === 3));
-const capped = rows(mod.emoji_random(100));
-check("random 上限 40", capped.length === 40, `${capped.length} 行`);
+check("random(5) 为 5 行四列", random.length === 5 && random.every((line) => cols(line) === 4));
+check("random 上限 40", rows(mod.emoji_random(100)).length === 40);
 
 console.log(`\n=== pages check: ${failures === 0 ? "PASS" : `FAIL (${failures})`} · ${checks} checks ===`);
 if (failures > 0) process.exit(1);

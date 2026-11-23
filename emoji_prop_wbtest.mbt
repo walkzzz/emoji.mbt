@@ -127,3 +127,41 @@ test "property: Version 比较反对称" {
     seed=2032,
   )
 }
+
+///|
+test "property: 倒排索引 search 结果均含查询词" {
+  @quickcheck.check(
+    fn(i : Int32) -> Bool {
+      let terms = [
+        "cat", "face", "smile", "flag", "rocket", "heart", "star", "food",
+      ]
+      let n = terms.length()
+      let term = terms[(i.mod(n) + n).mod(n)]
+      for e in search(term) {
+        if !e.name.to_lower().contains(term) {
+          return false
+        }
+      }
+      true
+    },
+    count=100,
+    seed=2033,
+  )
+}
+
+///|
+test "property: extract 拼接顺序与输入一致" {
+  @quickcheck.check(
+    fn(i : Int32) -> Bool {
+      let c = count()
+      let a = emoji_at(@data.default_idxs[(i.mod(c) + c).mod(c)])
+      let b = emoji_at(@data.default_idxs[((i / 7).mod(c) + c).mod(c)])
+      let found = extract(a.glyph + " " + b.glyph)
+      found.length() == 2 &&
+      found[0].glyph == a.glyph &&
+      found[1].glyph == b.glyph
+    },
+    count=100,
+    seed=2034,
+  )
+}

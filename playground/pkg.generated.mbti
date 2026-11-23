@@ -4,13 +4,21 @@ package "walkzzz/emoji.mbt/playground"
 // Values
 pub fn emoji_count() -> Int32
 
+pub fn emoji_extract(String) -> String
+
+pub fn emoji_group(String) -> String
+
 pub fn emoji_inspect(String) -> String
+
+pub fn emoji_name(String) -> String
 
 pub fn emoji_random(Int32) -> String
 
 pub fn emoji_search(String) -> String
 
 pub fn emoji_skin(String) -> String
+
+pub fn emoji_stats() -> String
 
 pub fn emoji_version() -> String
 

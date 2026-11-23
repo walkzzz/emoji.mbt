@@ -17,7 +17,8 @@
 | S6 | CLI：cmd/main（ls/search/find/show/count） | ✅ 完成 2026-11-17 | a5f2a1c |
 | S7 | 文档与验证：README.mbt.md 可执行文档、api_reference、（可选）moon prove | ✅ 完成 2026-11-17 | 8e14fee |
 | S8 | 发布：Warning 终审 → 质量门禁三步 → 发布 7 步 → moon publish | ✅ 完成 2026-11-17 | a68449d（tag v0.1.0） |
-| S9 | 工程增强（按 gbz185 标准）：verify 形式化、属性/基准/CLI 测试、覆盖率门槛、变异矩阵、CI/发布工作流、社区文件、示例、文档收口 | ✅ 完成 2026-11-20 | 待提交 |
+| S9 | 工程增强（按 gbz185 标准）：verify 形式化、属性/基准/CLI 测试、覆盖率门槛、变异矩阵、CI/发布工作流、社区文件、示例、文档收口 | ✅ 完成 2026-11-20 | 2093b82 |
+| S10 | 0.3.0：getter/名称哈希/文本提取/分组计数、Pages 库首页与 10 导出演示、架构/性能/对比/自评/提案/迁移/安全文档 | ✅ 完成 2026-11-23 | 待提交 |
 
 ## 发布记录
 
@@ -25,6 +26,7 @@
 - 安装：`moon add walkzzz/emoji.mbt`
 - 质量门禁：PASS，94/100（优秀）；一票否决 0/7
 - **0.2.0 待发布（由维护者亲自执行）**：工程增强批次（形式化 5 goals / 覆盖率 98% 核心 / 变异 13/13 / CI 七 job）；发布序列见 `docs/GATE_REPORT.md` §4
+- **0.3.0 待发布**：99×4 测试 / 核心 98%、库 96% / 变异 17/17 / 名称哈希与文本提取 / Pages 在线演示 / 立项文档 7 篇
 
 ## S9 已交付（0.2.0 工程增强批次）
 
@@ -37,12 +39,21 @@
 - **文档**：TEST_REPORT / GATE_REPORT / known-gaps / 双 README / CHANGELOG / CONTRIBUTING / SECURITY / CoC / THIRD_PARTY_NOTICES / issue+PR 模板
 - **代码**：iter() 惰性化、二分中点溢出防护（`lo + (hi-lo)/2`）、CLI 渲染纯函数化
 
-## 0.3.0 候选（按需）
+## S10 已交付（0.3.0）
 
-- `search` / `get_by_name` 倒排索引（当前 O(n)，实测亚毫秒~214µs）
+- **API**：`Emoji::name` / `group` / `shortcodes` / `emoji_version` getter、`Version::to_string`、`Group::count`（O(1) 预计算）、`extract(text)`（最长匹配）
+- **性能**：`get_by_name` O(n)→O(1)（190 ns）；`search` 预计算小写（130 µs）；`Group::count` 530 µs→94 ns
+- **测试**：75 → 99（黑盒 48 / 白盒 24 / 属性 9 / CLI 13 / doctest 5）；覆盖率核心 98%（265/268）、库 96%（330/342）；变异 13 → 17 全 KILLED
+- **展示**：GitHub Pages 库首页 + 10 个浏览器导出 + 5 张演示卡（搜索/查询/肤色/提取/随机）；`check_pages` 门禁
+- **文档**：architecture / performance / comparison / assessment / proposal / migration / security + 现有文档回写
+
+## 0.4.0 候选
+
+- `search` trigram 倒排索引（需验证 wasm 初始化预算）
 - 零分配迭代视图（当前每元素构造 `Emoji`）
+- 类型化错误契约（`Option` 之外的分型原因）
 - `gen.mbtx` 依赖隔离（把 async/x 从开发期脚本剥离为独立工具包）
-- Unicode 版本升级脚本化（当前随上游 `gen.rs` 重新生成）
+- Unicode 版本升级脚本化
 
 ## 验收基线（每 Sprint）
 

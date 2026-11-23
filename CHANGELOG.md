@@ -2,6 +2,24 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.3.0] - 2026-11-23
+
+### Added
+
+- 元数据 getter：`Emoji::name` / `group` / `shortcodes` / `emoji_version`；`Version::to_string`；`Group::count`（O(1)）
+- 文本提取 `extract(text)`：最长匹配，支持肤色、ZWJ 序列与旗帜
+- GitHub Pages 库首页 + 10 个浏览器导出 + 5 张演示卡（搜索/查询/肤色/提取/随机）
+- `scripts/check_pages.mjs`（构建、导出、语义、页面结构、链接、口径）
+- 立项文档：architecture / performance / comparison / assessment / proposal / migration / security
+
+### Changed
+
+- `get_by_name`：O(n) 线性 → O(1) 名称哈希（190 ns，大小写语义不变）
+- `search`：预计算小写名称，214 µs → 130 µs（仍 O(n)，trigram 列 0.4.0）
+- `Group::count`：530 µs → 94 ns（预计算 9 组计数）
+- 测试 75 → 99；覆盖率核心 98%（265/268）/ 库 96%（330/342）；变异 13 → 17 全 KILLED
+- `docs/known-gaps.md` 更新 GAP-4/5/6；README / AGENTS / roadmap 同步
+
 ## [0.2.0] - 未发布（工程增强批次）
 
 ### Added — 展示页与浏览器演示

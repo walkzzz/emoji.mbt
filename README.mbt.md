@@ -1,9 +1,9 @@
 # walkzzz/emoji.mbt
 
-![MoonBit](https://img.shields.io/badge/MoonBit-0.2.0-blue)
-![tests](https://img.shields.io/badge/tests-75%20%C3%974%20targets-brightgreen)
-![coverage](https://img.shields.io/badge/coverage-95%25%20(library)%20%2F%2098%25%20(core)-brightgreen)
-![mutation](https://img.shields.io/badge/mutation-13%2F13%20KILLED-brightgreen)
+![MoonBit](https://img.shields.io/badge/MoonBit-0.3.0-blue)
+![tests](https://img.shields.io/badge/tests-99%20%C3%974%20targets-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-96%25%20(library)%20%2F%2098%25%20(core)-brightgreen)
+![mutation](https://img.shields.io/badge/mutation-17%2F17%20KILLED-brightgreen)
 ![prove](https://img.shields.io/badge/prove-5%20goals%20proved-blueviolet)
 ![targets](https://img.shields.io/badge/targets-native%20%7C%20js%20%7C%20wasm%20%7C%20wasm--gc-informational)
 ![license](https://img.shields.io/badge/license-Apache--2.0-green)
@@ -19,6 +19,7 @@ API ported from Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9.1, 
 - CLDR-ordered iteration over all emojis (default skin tone only), per-group iteration; `iter()` is lazy
 - Skin tone families: iterate all variants (up to 26 combinations) or select a specific tone
 - MoonBit value-add APIs (`@since 0.1.0 moonbit`): `count`, `get_by_name`, `search`, `random` / `random_with`, `iter_version_ge`, `Group::to_string`, `SkinTone::to_string`
+- 0.3.0: `Emoji::name` / `group` / `shortcodes` / `emoji_version` getters, `Version::to_string`, `Group::count`, `extract(text)`, precomputed name index
 - Built-in CLI: `ls` / `search` / `find` / `show` / `count`
 - Runnable example: `moon run examples/tour`
 
@@ -26,13 +27,13 @@ API ported from Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9.1, 
 
 | Dimension | Measured evidence |
 |-----------|-------------------|
-| Tests | **75/75** on native; the same suite is green on js / wasm / wasm-gc |
+| Tests | **99/99** on native; the same suite is green on js / wasm / wasm-gc |
 | Test layers | black-box + white-box + quickcheck properties (fixed seeds) + CLI rendering + executable README doctests |
-| Coverage | core **98%** (191/194), library incl. CLI **95%** (256/268); hard gate core >=95%, library >=90% |
-| Mutation | **13/13 KILLED** (100%, `scripts/mutation_test.mbtx`) |
+| Coverage | core **98%** (265/268), library incl. CLI **96%** (330/342); hard gate core >=95%, library >=90% |
+| Mutation | **17/17 KILLED** (100%, `scripts/mutation_test.mbtx`) |
 | Formal verification | **5 goals proved** (`moon prove` + Z3 4.8.12; every proven function is really called) |
 | CI | check (4 targets deny-warn) / contract (.mbti drift) / prove / native 3-OS matrix / portable 3 targets / coverage / manual mutation |
-| Benchmarks (native release) | glyph lookup 291 ns · shortcode 257 ns · count 111 ns · search("face") 214 µs · 26-tone family 7.67 µs |
+| Benchmarks (native release) | glyph 340 ns · name hash 190 ns · search("face") 130 µs · extract 69 µs · group count 94 ns · 26-tone family 6.95 µs |
 
 Details: [docs/TEST_REPORT.md](docs/TEST_REPORT.md) · [docs/GATE_REPORT.md](docs/GATE_REPORT.md) · [docs/known-gaps.md](docs/known-gaps.md)
 

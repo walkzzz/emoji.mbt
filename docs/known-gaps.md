@@ -15,14 +15,26 @@
 
 | 编号 | 描述 | 影响面 | 状态 |
 | --- | --- | --- | --- |
-| GAP-4 | `search(term)` 与 `get_by_name(name)` 为 O(n) 线性扫描（1923 项默认子集） | 高频搜索 | 实测 `search("face")` 约 214 µs、`get_by_name` 亚毫秒；如需倒排索引属 0.3.0 候选 |
-| GAP-5 | `iter()` 已惰性化（不预分配 1923 元素），但每个元素仍按需构造 `Emoji` 结构（含短码数组引用） | 超高频迭代 | `iter().take(100)` 实测约 13.3 µs/100 项；如需要零分配视图属后续 API 设计议题 |
+| GAP-4 | `search(term)` 仍是 O(n) 线性扫描（1,923 项默认子集）；0.3.0 已预计算小写名称，**130 µs**（0.2.0 为 214 µs） | 高频搜索 | 已优化常数；trigram 倒排索引为 0.4.0 候选，需先验证 wasm 初始化预算。`get_by_name` 已于 0.3.0 关闭 O(n)（名称哈希 190 ns） |
+| GAP-5 | `iter()` 已惰性化（不预分配 1,923 元素），但每个元素仍按需构造 `Emoji` 结构（含短码数组引用）；`iter().take(100)` 实测约 18.8 µs | 超高频迭代 | 零分配视图属 0.4.0 API 设计议题 |
+| GAP-6 | 索引均为惰性构建：小写名称/名称哈希（1,923）、glyph 索引（3,963）、分组计数（9）首次调用支付构建成本 | 冷启动 | 基准已预热索引；不影响稳态性能 |
 
-## 测试口径
+## 测试口径（0.3.0）
 
-- **75/75** 为 native 目标实测（2026-11-20；含黑盒 31 + 白盒 19 + 属性 7 + CLI 13 + doctest 5，按 `moon test` 计数口径）。
+- **99/99** 为 native 目标实测（2026-11-23；黑盒 48 + 白盒 24 + 属性 9 + CLI 13 + doctest 5）。
 - js / wasm / wasm-gc 同样全绿（同一测试集；四目标 `moon check --deny-warn` 零警告）。
-- 覆盖率实测：核心包（排除 CLI 与生成表）**98%**（191/194），库（含 CLI）**95%**（256/268）；门槛为核心 ≥ 95%、库 ≥ 90%。未覆盖 12 行：`extra.mbt` 2 行（系统随机源 + 不可达空集防御）、`cmd/main` 3 行（main 入口）、`examples/tour` 7 行（演示代码，不参与门槛）。
-- 变异测试：13 变异点，击杀率 100%（`scripts/mutation_test.mbtx`）。
+- 覆盖率实测：核心包（排除 CLI / data / examples / playground）**98%**（265/268），
+  库（含 CLI）**96%**（330/342）；门槛为核心 ≥ 95%、库 ≥ 90%。
+- 变异测试：**17 变异点，击杀率 100%**（`scripts/mutation_test.mbtx`）。
 - 形式化：`moon prove`（WSL + Z3 4.8.12）**5 goals proved / 1 package**。
-- 基准（native release，`moon bench`）：glyph 查询 291 ns、短码查询 257 ns、count 111 ns、`search` 214 µs、6 肤色族展开 1.89 µs、26 肤色族展开 7.67 µs。
+- 基准（native release，`moon bench`）：glyph 340 ns、名称哈希 190 ns、短码 252 ns、
+  `search` 130 µs、`extract` 69 µs（4 个 emoji）、分组计数 94 ns、6 肤色族 2.06 µs、
+  26 肤色族 6.95 µs。
+
+## API 边界（0.3.0）
+
+- `Emoji` 字段仍私有：只能通过 getter（`name` / `group` / `shortcodes` / `emoji_version` /
+  `unicode_version`）读取；不承诺内部索引字段（`base_idx` / `variant_n` / `tone_idx`）。
+- `search` 不 trim：前导空格与全空格按子串语义处理（与 0.2.0 一致）。
+- `extract` 采用最长匹配（窗口 ≤ 16 字符）；相邻 emoji 不重叠提取。
+- `get_by_name` 大小写敏感（与 0.2.0 一致）；`search` 大小写不敏感。

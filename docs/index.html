@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>emoji.mbt — 纯 MoonBit emoji 查询库 · 浏览器内演示</title>
-  <meta name="description" content="walkzzz/emoji.mbt：1,923 个默认肤色 emoji、O(log n) 二分查询、CLDR 名称搜索、GitHub shortcode、6 档肤色、9 大分组与 Unicode 版本过滤。零运行时依赖，四目标一致。" />
+  <meta name="description" content="walkzzz/emoji.mbt：1,923 个默认肤色 emoji、O(1) 名称哈希 + O(log n) glyph 查询、CLDR 名称搜索、GitHub shortcode、6 档肤色、9 大分组、Unicode 版本过滤与文本提取。零运行时依赖，四目标一致。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="emoji.mbt — 纯 MoonBit emoji 库" />
   <meta property="og:description" content="1,923 emoji / 3,963 含肤色记录；O(log n) 查询、CLDR 搜索、shortcode、肤色与版本过滤；浏览器内实时演示。" />
@@ -30,7 +30,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">😀</span>
         <span class="brand-name">emoji.mbt</span>
-        <span class="brand-ver">v0.2.0</span>
+        <span class="brand-ver">v0.3.0</span>
       </a>
       <nav class="nav" aria-label="主导航">
         <a href="#features">能力</a>
@@ -54,18 +54,18 @@
         <h1>emoji.mbt</h1>
         <p class="tagline">纯 MoonBit emoji 查询库</p>
         <p class="sub">
-          1,923 个默认肤色 emoji、3,963 条含肤色记录；O(log n) 二分检索、CLDR 名称搜索、
-          GitHub shortcode、6 档肤色、9 大分组与 Unicode 版本过滤。零运行时依赖，
-          四目标共用同一份代码。右侧 emoji 与下方结果全部在浏览器内实时查询。
+          1,923 个默认肤色 emoji、3,963 条含肤色记录；O(1) 名称哈希、O(log n) glyph 二分、
+          CLDR 名称搜索、GitHub shortcode、6 档肤色、9 大分组、Unicode 版本过滤与文本提取。
+          零运行时依赖，四目标共用同一份代码。右侧 emoji 与下方结果全部在浏览器内实时查询。
         </p>
         <div class="cta">
           <a class="btn primary" href="#demo">立即试用</a>
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>75 × 4 测试</li>
+          <li>99 × 4 测试</li>
           <li>核心覆盖 98%</li>
-          <li>变异 13 / 13</li>
+          <li>变异 17 / 17</li>
           <li>1,923 emoji</li>
         </ul>
       </div>
@@ -95,7 +95,7 @@
       </div>
       <div class="feature-grid">
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/README.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">01</span><h3>O(log n) 查询</h3><p>按 glyph 二分定位，1,923 条默认子集亚毫秒返回。</p><code>get</code>
+          <span class="feature-no">01</span><h3>O(1) 名称哈希</h3><p>CLDR 名称 → 下标哈希；glyph 仍走二分，1,923 条默认子集亚微秒返回。</p><code>get_by_name</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/README.md" target="_blank" rel="noreferrer">
           <span class="feature-no">02</span><h3>CLDR 名称搜索</h3><p>大小写不敏感子串匹配，按 CLDR 顺序返回。</p><code>search</code>
@@ -119,13 +119,13 @@
           <span class="feature-no">08</span><h3>UTF-8 / 码点</h3><p>直接取 UTF-8 字节，无运行时解析。</p><code>utf8_bytes</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/known-gaps.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">09</span><h3>已知边界</h3><p>名称搜索为 O(n) 扫描；倒排索引是 0.3.0 候选（GAP-4）。</p><code>known-gaps</code>
+          <span class="feature-no">09</span><h3>文本提取</h3><p>从任意文本按最长匹配提取 emoji；支持肤色、ZWJ 序列与旗帜。</p><code>extract</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">10</span><h3>75 × 4 测试</h3><p>黑盒 / 白盒 / 属性 / CLI / doctest，四目标同测试集。</p><code>test</code>
+          <span class="feature-no">10</span><h3>99 × 4 测试</h3><p>黑盒 / 白盒 / 属性 / CLI / doctest，四目标同测试集。</p><code>test</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">11</span><h3>13 / 13 变异</h3><p>变异矩阵全 KILLED，是回归红线。</p><code>mutation</code>
+          <span class="feature-no">11</span><h3>17 / 17 变异</h3><p>变异矩阵全 KILLED，是回归红线。</p><code>mutation</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/README.md" target="_blank" rel="noreferrer">
           <span class="feature-no">12</span><h3>5 goals proved</h3><p><code>moon prove</code> + Z3：中点、肤色可选、家庭偏移、版本下界。</p><code>prove</code>
@@ -146,7 +146,7 @@
             <h3>名称搜索</h3>
             <a class="pkg-link" href="https://github.com/walkzzz/emoji.mbt/blob/main/README.md" target="_blank" rel="noreferrer"><code>search</code></a>
           </header>
-          <p class="hint">CLDR 名称子串、大小写不敏感；最多展示 24 条。</p>
+          <p class="hint">CLDR 名称子串（预计算小写名称）、大小写不敏感；最多 24 条，含名称/短码/版本。</p>
           <div class="row">
             <label class="grow">关键词 <input id="search-q" value="cat" /></label>
             <button type="button" data-run="search">搜索</button>
@@ -159,7 +159,7 @@
             <h3>精确查询</h3>
             <a class="pkg-link" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/api_map.md" target="_blank" rel="noreferrer"><code>get · get_by_name · get_by_shortcode</code></a>
           </header>
-          <p class="hint">支持 glyph、CLDR 名称或 GitHub shortcode，例如 <code>🚀</code> / <code>rocket</code> / <code>smile</code>。</p>
+          <p class="hint">支持 glyph、CLDR 名称或 GitHub shortcode；名称查询走 O(1) 哈希，返回名称、分组与版本。</p>
           <div class="row">
             <label class="grow">输入 <input id="inspect-q" value="rocket" /></label>
             <button type="button" data-run="inspect">查询</button>
@@ -178,6 +178,19 @@
             <button type="button" data-run="skin">查看</button>
           </div>
           <div id="skin-out" class="emoji-row" aria-live="polite">点击「查看」…</div>
+        </article>
+
+        <article class="card">
+          <header class="card-head">
+            <h3>文本提取</h3>
+            <a class="pkg-link" href="https://github.com/walkzzz/emoji.mbt/blob/main/README.md" target="_blank" rel="noreferrer"><code>extract</code></a>
+          </header>
+          <p class="hint">从任意文本按最长匹配提取 emoji；支持肤色、ZWJ 序列与旗帜。</p>
+          <div class="row">
+            <label class="grow">文本 <input id="extract-text" value="I ❤️ 🚀 👍🏽" /></label>
+            <button type="button" data-run="extract">提取</button>
+          </div>
+          <div id="extract-out" class="emoji-results" aria-live="polite">点击「提取」…</div>
         </article>
 
         <article class="card">
@@ -206,7 +219,7 @@
         <div class="start-col">
           <div class="code">
             <div class="code-head"><span>安装</span><button type="button" class="copy" data-copy-target="cmd-install">复制</button></div>
-            <pre id="cmd-install"><code>moon add walkzzz/emoji.mbt@0.2.0</code></pre>
+            <pre id="cmd-install"><code>moon add walkzzz/emoji.mbt@0.3.0</code></pre>
           </div>
           <div class="code">
             <div class="code-head"><span>工程门禁</span><button type="button" class="copy" data-copy-target="cmd-gates">复制</button></div>
@@ -229,9 +242,9 @@ node scripts/check_pages.mjs</code></pre>
   None => println("not found")
 }
 
-let hits = @emoji.search("cat")      // Array[Emoji]
-let named = @emoji.get_by_name("rocket")
-let coded = @emoji.get_by_shortcode("smile")</code></pre>
+let hits = @emoji.search("cat")      // Array[Emoji]（预计算小写名称）
+let named = @emoji.get_by_name("rocket")   // O(1) 哈希
+let extracted = @emoji.extract("I ❤️ 🚀")   // 2 个</code></pre>
           </div>
           <div class="code">
             <div class="code-head"><span>肤色与版本</span><button type="button" class="copy" data-copy-target="code-skin">复制</button></div>
@@ -263,14 +276,17 @@ let one = @emoji.random()</code></pre>
           <thead><tr><th>能力</th><th>入口</th><th>说明</th></tr></thead>
           <tbody>
             <tr><td>glyph 查询</td><td><code>get</code></td><td>O(log n) 二分；未命中返回 None</td></tr>
-            <tr><td>名称查询</td><td><code>get_by_name</code></td><td>CLDR 名称精确匹配</td></tr>
+            <tr><td>名称查询</td><td><code>get_by_name</code></td><td>O(1) 哈希；CLDR 名称精确匹配</td></tr>
             <tr><td>shortcode 查询</td><td><code>get_by_shortcode</code></td><td>GitHub shortcode，如 <code>smile</code></td></tr>
-            <tr><td>名称搜索</td><td><code>search</code></td><td>大小写不敏感子串，按 CLDR 顺序</td></tr>
+            <tr><td>名称搜索</td><td><code>search</code></td><td>预计算小写名称；大小写不敏感子串</td></tr>
+            <tr><td>文本提取</td><td><code>extract</code></td><td>最长匹配；肤色 / ZWJ / 旗帜</td></tr>
+            <tr><td>元数据 getter</td><td><code>Emoji::name</code> · <code>group</code> · <code>shortcodes</code></td><td>名称 / 分组 / 全部短码</td></tr>
+            <tr><td>分组计数</td><td><code>Group::count</code></td><td>9 组默认子集计数（预计算）</td></tr>
             <tr><td>肤色变体</td><td><code>skin_tones</code> · <code>with_skin_tone</code></td><td>6 档；不支持返回 None</td></tr>
             <tr><td>分组遍历</td><td><code>Group::emojis</code></td><td>9 大分组</td></tr>
             <tr><td>版本过滤</td><td><code>iter_version_ge</code></td><td>按 Emoji 版本下界</td></tr>
             <tr><td>随机</td><td><code>random</code> · <code>random_with</code></td><td>系统随机源 / 可复现 seeded</td></tr>
-            <tr><td>元数据</td><td><code>shortcode</code> · <code>unicode_version</code> · <code>utf8_bytes</code></td><td>名称/短代码/版本/字节</td></tr>
+            <tr><td>元数据</td><td><code>shortcode</code> · <code>unicode_version</code> · <code>utf8_bytes</code></td><td>首短码 / 版本 / 字节</td></tr>
             <tr><td>全量迭代</td><td><code>count</code> · <code>iter</code></td><td>1,923 个默认肤色子集</td></tr>
           </tbody>
         </table>
@@ -284,9 +300,9 @@ let one = @emoji.random()</code></pre>
         <p class="lede">四目标严格模式零警告；覆盖率、变异与形式化证明均有硬门槛。</p>
       </div>
       <div class="stat-grid">
-        <div class="stat"><strong>75</strong><span>测试（× 4 目标）</span></div>
-        <div class="stat"><strong>98%</strong><span>核心覆盖率（95% 库）</span></div>
-        <div class="stat"><strong>13 / 13</strong><span>变异点 KILLED</span></div>
+        <div class="stat"><strong>99</strong><span>测试（× 4 目标）</span></div>
+        <div class="stat"><strong>98%</strong><span>核心覆盖率（96% 库）</span></div>
+        <div class="stat"><strong>17 / 17</strong><span>变异点 KILLED</span></div>
         <div class="stat"><strong>5</strong><span>goals proved</span></div>
         <div class="stat"><strong>1,923</strong><span>默认肤色 emoji</span></div>
         <div class="stat"><strong>3,963</strong><span>含肤色记录</span></div>
@@ -294,9 +310,10 @@ let one = @emoji.random()</code></pre>
         <div class="stat"><strong>0</strong><span>运行时依赖</span></div>
       </div>
       <div class="quality-notes">
-        <p><strong>覆盖率口径</strong>：核心 191/194 = 98%，库（含 CLI）256/268 = 95%；门槛核心 ≥95%、库 ≥90%。</p>
+        <p><strong>覆盖率口径</strong>：核心 265/268 = 98%，库（含 CLI）330/342 = 96%；门槛核心 ≥95%、库 ≥90%。</p>
+        <p><strong>性能实测</strong>：glyph 340 ns、名称哈希 190 ns、search 130 µs、extract 69 µs、分组计数 94 ns（native release）。</p>
         <p><strong>纯查表</strong>：ZWJ / VS16 / 肤色修饰在生成期完成；运行时零码点解析、零 FFI。</p>
-        <p><strong>演示口径</strong>：搜索/查询/肤色/随机来自 <code>playground</code> 导出，发布后另有真实浏览器验收。</p>
+        <p><strong>演示口径</strong>：搜索/查询/肤色/提取/随机来自 <code>playground</code> 导出，发布后另有真实浏览器验收。</p>
       </div>
     </section>
 
@@ -309,9 +326,9 @@ let one = @emoji.random()</code></pre>
       <div class="doc-grid">
         <a class="doc-card" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/api_map.md"><h3>API 地图</h3><p>按能力组织的入口索引。</p></a>
         <a class="doc-card" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/api_reference.md"><h3>API 参考</h3><p>完整签名与语义说明。</p></a>
-        <a class="doc-card" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/known-gaps.md"><h3>已知边界</h3><p>真话台账：O(n) 搜索与 0.3.0 候选。</p></a>
+        <a class="doc-card" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/known-gaps.md"><h3>已知边界</h3><p>真话台账：search 线性、trigram 为 0.4.0 候选。</p></a>
         <a class="doc-card" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/TEST_REPORT.md"><h3>测试报告</h3><p>五层测试、四目标、覆盖率与变异。</p></a>
-        <a class="doc-card" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/roadmap.md"><h3>路线图</h3><p>0.2.0 收口与后续计划。</p></a>
+        <a class="doc-card" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/roadmap.md"><h3>路线图</h3><p>0.3.0 收口与后续计划。</p></a>
         <a class="doc-card" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/changelog.md"><h3>变更日志</h3><p>迭代历史与关键修复。</p></a>
       </div>
     </section>
@@ -323,9 +340,9 @@ let one = @emoji.random()</code></pre>
       </div>
       <ol class="steps">
         <li><span class="step-no">1</span><p><code>playground/</code> 是根模块的 <code>foreign_library</code> 包，导出搜索、查询、肤色、随机与版本/计数。</p></li>
-        <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 生成一份 JS；结果以 <code>glyph \t shortcode \t 版本</code> 文本返回。</p></li>
+        <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 生成一份 JS；结果以 <code>glyph \t 短码 \t 名称 \t 版本</code> 文本返回。</p></li>
         <li><span class="step-no">3</span><p>页面解析文本并渲染；所有查询都在本地完成，不请求后端。</p></li>
-        <li><span class="step-no">4</span><p>CI 在四目标跑 75 测试；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
+        <li><span class="step-no">4</span><p>CI 在四目标跑 99 测试；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
       </ol>
     </section>
   </main>

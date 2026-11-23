@@ -3,7 +3,11 @@ import {
   emoji_count,
   emoji_search,
   emoji_inspect,
+  emoji_name,
+  emoji_group,
+  emoji_stats,
   emoji_skin,
+  emoji_extract,
   emoji_random,
 } from "./playground.js";
 
@@ -52,8 +56,13 @@ function parseRows(text) {
     .split("\n")
     .filter((line) => line.length > 0)
     .map((line) => {
-      const [glyph, code, version] = line.split("\t");
-      return { glyph: glyph || "?", code: code || "-", version: version || "" };
+      const [glyph, code, name, version] = line.split("\t");
+      return {
+        glyph: glyph || "?",
+        code: code && code !== "-" ? code : "",
+        name: name || "",
+        version: version || "",
+      };
     });
 }
 
@@ -65,11 +74,14 @@ function chip(row) {
   glyph.textContent = row.glyph;
   const meta = document.createElement("span");
   meta.className = "m";
-  const code = document.createElement("strong");
-  code.textContent = row.code;
-  const version = document.createElement("span");
-  version.textContent = row.version ? `Unicode ${row.version}` : "";
-  meta.append(code, version);
+  const name = document.createElement("strong");
+  name.textContent = row.name || row.code || row.glyph;
+  const detail = document.createElement("span");
+  const parts = [];
+  if (row.code) parts.push(row.code);
+  if (row.version) parts.push(`U ${row.version}`);
+  detail.textContent = parts.join(" · ");
+  meta.append(name, detail);
   item.append(glyph, meta);
   return item;
 }
@@ -87,7 +99,7 @@ function renderChips(container, text) {
   return rows.length;
 }
 
-function renderDetail(container, text) {
+function renderDetail(container, text, groupText) {
   const rows = parseRows(text);
   container.replaceChildren();
   if (rows.length === 0) {
@@ -99,8 +111,11 @@ function renderDetail(container, text) {
   glyph.className = "g";
   glyph.textContent = row.glyph;
   const dl = document.createElement("dl");
+  const group = groupText ? groupText.split("\t") : [];
   const entries = [
-    ["shortcode", row.code],
+    ["name", row.name || "—"],
+    ["shortcode", row.code || "—"],
+    ["group", group[0] ? `${group[0]}（${group[1]} 个）` : "—"],
     ["Unicode 版本", row.version || "—"],
   ];
   entries.forEach(([key, value]) => {
@@ -144,11 +159,19 @@ function runSearch() {
 }
 
 function runInspect() {
-  renderDetail($("#inspect-out"), emoji_inspect($("#inspect-q").value.trim()));
+  const query = $("#inspect-q").value.trim();
+  renderDetail($("#inspect-out"), emoji_inspect(query), emoji_group(query));
 }
 
 function runSkin() {
   renderSkin($("#skin-out"), emoji_skin($("#skin-q").value.trim()));
+}
+
+function runExtract() {
+  const count = renderChips($("#extract-out"), emoji_extract($("#extract-text").value));
+  if (count === 0) {
+    $("#extract-out").textContent = "未提取到 emoji";
+  }
 }
 
 function runRandom() {
@@ -163,7 +186,7 @@ function runHero() {
   rows.forEach((row) => {
     const item = document.createElement("span");
     item.textContent = row.glyph;
-    item.title = row.code;
+    item.title = row.name || row.code;
     wall.append(item);
   });
   setText("#hero-status", `随机 8 个 · 共 ${emoji_count()} 个默认 emoji`);
@@ -173,6 +196,7 @@ const ACTIONS = {
   search: runSearch,
   inspect: runInspect,
   skin: runSkin,
+  extract: runExtract,
   random: runRandom,
   hero: runHero,
 };
@@ -188,6 +212,7 @@ const ENTER_ACTIONS = [
   ["#search-q", "search"],
   ["#inspect-q", "inspect"],
   ["#skin-q", "skin"],
+  ["#extract-text", "extract"],
   ["#random-n", "random"],
 ];
 
@@ -270,4 +295,10 @@ runHero();
 runSearch();
 runInspect();
 runSkin();
+runExtract();
 runRandom();
+
+const stats = emoji_stats();
+if (stats) {
+  setText("#hero-groups", String(stats.split("\n").length));
+}

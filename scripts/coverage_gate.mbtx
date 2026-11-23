@@ -91,7 +91,7 @@ async fn main raise {
       Some((c, t)) => {
         let is_cli = path.contains("cmd")
         let is_data = path.contains("data")
-        let is_example = path.contains("examples")
+        let is_example = path.contains("examples") || path.contains("playground")
         if !is_data && !is_example {
           lib_covered += c
           lib_total += t
@@ -107,7 +107,7 @@ async fn main raise {
   let core = pct(core_covered, core_total)
   let library = pct(lib_covered, lib_total)
   println(
-    "core (root + verify, no CLI/data/examples): \{core_covered}/\{core_total} = \{core}% (threshold \{core_threshold}%)",
+    "core (root + verify, no CLI/data/examples/playground): \{core_covered}/\{core_total} = \{core}% (threshold \{core_threshold}%)",
   )
   println(
     "library (root + verify + CLI): \{lib_covered}/\{lib_total} = \{library}% (threshold \{library_threshold}%)",

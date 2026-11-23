@@ -1,9 +1,9 @@
 # walkzzz/emoji.mbt
 
-![MoonBit](https://img.shields.io/badge/MoonBit-0.2.0-blue)
-![tests](https://img.shields.io/badge/tests-75%20%C3%974%20targets-brightgreen)
-![coverage](https://img.shields.io/badge/coverage-95%25%20(total)%20%2F%2098%25%20(core)-brightgreen)
-![mutation](https://img.shields.io/badge/mutation-13%2F13%20KILLED-brightgreen)
+![MoonBit](https://img.shields.io/badge/MoonBit-0.3.0-blue)
+![tests](https://img.shields.io/badge/tests-99%20%C3%974%20targets-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-96%25%20(total)%20%2F%2098%25%20(core)-brightgreen)
+![mutation](https://img.shields.io/badge/mutation-17%2F17%20KILLED-brightgreen)
 ![prove](https://img.shields.io/badge/prove-5%20goals%20proved-blueviolet)
 ![targets](https://img.shields.io/badge/targets-native%20%7C%20js%20%7C%20wasm%20%7C%20wasm--gc-informational)
 ![license](https://img.shields.io/badge/license-Apache--2.0-green)
@@ -23,6 +23,8 @@ API 设计移植自 Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9
 - CLDR 顺序全量迭代（仅默认肤色）与分组迭代；`iter()` 惰性求值
 - 肤色家族：迭代全部变体（最多 26 种组合）或选择指定肤色
 - MoonBit 增值 API（`@since 0.1.0 moonbit`）：`count` / `get_by_name` / `search` / `random` / `random_with` / `iter_version_ge` / `Group::to_string` / `SkinTone::to_string`
+- 0.3.0：`Emoji::name` / `group` / `shortcodes` / `emoji_version` getter；`Version::to_string`；`Group::count`（O(1)）
+- 0.3.0：`extract(text)` 文本提取（最长匹配，支持肤色/ZWJ/旗帜）；名称哈希 O(1)、search 预计算小写
 - 内置 CLI：`ls` / `search` / `find` / `show` / `count`
 - 可运行示例：`moon run examples/tour`
 
@@ -30,15 +32,15 @@ API 设计移植自 Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9
 
 | 维度 | 实测证据 |
 |------|----------|
-| 测试 | **75/75**（native）；js / wasm / wasm-gc 同测试集全绿 |
+| 测试 | **99/99**（native）；js / wasm / wasm-gc 同测试集全绿 |
 | 测试层次 | 黑盒 + 白盒 + quickcheck 属性（固定 seed）+ CLI 渲染白盒 + README 可执行 doctest |
-| 覆盖率 | 核心包 **98%**（191/194），库（含 CLI）**95%**（256/268）；硬门槛核心 ≥95%、库 ≥90% |
-| 变异测试 | **13/13 KILLED**（击杀率 100%，`scripts/mutation_test.mbtx`） |
+| 覆盖率 | 核心包 **98%**（265/268），库（含 CLI）**96%**（330/342）；硬门槛核心 ≥95%、库 ≥90% |
+| 变异测试 | **17/17 KILLED**（击杀率 100%，`scripts/mutation_test.mbtx`） |
 | 形式化验证 | **5 goals proved**（`moon prove` + Z3 4.8.12；证明函数均被实现真实调用） |
 | CI | check（四目标 deny-warn）/ contract（.mbti 漂移）/ prove / native 三平台矩阵 / 便携三目标 / coverage / 手动 mutation |
-| 基准（native release） | glyph 查询 291 ns · 短码 257 ns · count 111 ns · search("face") 214 µs · 26 肤色族展开 7.67 µs |
+| 基准（native release） | glyph 340 ns · 名称哈希 190 ns · search("face") 130 µs · extract 69 µs · 分组计数 94 ns · 26 肤色族 6.95 µs |
 
-证据详情：[docs/TEST_REPORT.md](docs/TEST_REPORT.md) · [docs/GATE_REPORT.md](docs/GATE_REPORT.md) · [docs/known-gaps.md](docs/known-gaps.md)
+证据详情：[docs/TEST_REPORT.md](docs/TEST_REPORT.md) · [docs/GATE_REPORT.md](docs/GATE_REPORT.md) · [docs/known-gaps.md](docs/known-gaps.md) · [docs/architecture.md](docs/architecture.md) · [docs/performance.md](docs/performance.md) · [docs/comparison.md](docs/comparison.md) · [docs/assessment.md](docs/assessment.md)
 
 ## 快速上手
 
@@ -85,8 +87,9 @@ test "skin tones" {
 | `get(s)` | `get(s)` | O(log n) 按字符查询，容忍缺 FE0F |
 | `get_by_shortcode(s)` | `get_by_shortcode(s)` | O(log n) 按短码查询 |
 | `count()` | — | 默认子集总数 |
-| `get_by_name(name)` | — | CLDR 名称精确查询 |
-| `search(term)` | — | 名称大小写不敏感子串搜索 |
+| `get_by_name(name)` | — | CLDR 名称精确查询（0.3.0 起 O(1) 哈希） |
+| `search(term)` | — | 名称子串搜索（预计算小写，130 µs） |
+| `extract(text)` | — | 从文本提取全部 emoji（最长匹配，0.3.0） |
 | `random()` / `random_with(r)` | — | 随机取一个（chacha8 可复现） |
 | `iter_version_ge(v)` | — | 按 Unicode 版本过滤 |
 
@@ -95,14 +98,14 @@ test "skin tones" {
 | 成员 | 上游 | 说明 |
 |------|------|------|
 | `glyph` | `as_str()` | emoji 本体字符串 |
-| `name` | `name()` | CLDR 名称 |
-| `emoji_version` | `emoji_version()` | UTS #51 版本 |
+| `name()` | `name()` | CLDR 名称（0.3.0 getter） |
+| `emoji_version()` | `emoji_version()` | UTS #51 版本（0.3.0 getter） |
 | `unicode_version()` | `unicode_version()` | 派生 Unicode 版本 |
-| `group` | `group()` | CLDR 分组 |
+| `group()` | `group()` | CLDR 分组（0.3.0 getter） |
 | `skin_tone()` | `skin_tone()` | 当前肤色 |
 | `skin_tones()` | `skin_tones()` | 迭代整个肤色家族 |
 | `with_skin_tone(t)` | `with_skin_tone()` | 选择指定肤色 |
-| `shortcode()` / `shortcodes` | `shortcode()` / `shortcodes()` | GitHub 短码 |
+| `shortcode()` / `shortcodes()` | `shortcode()` / `shortcodes()` | 首码 / 全部短码（0.3.0） |
 | `utf8_bytes()` | `as_bytes()` | UTF-8 编码字节 |
 | `to_string()` | `Display` | 返回本体 |
 
@@ -110,7 +113,7 @@ test "skin tones" {
 
 ## 示例
 
-完整功能巡览（查询 / 分组 / 搜索 / 肤色 / 版本过滤）：
+完整功能巡览（查询 / 分组 / 搜索 / 肤色 / 版本过滤 / 文本提取）：
 
 ```bash
 moon run examples/tour
@@ -124,6 +127,7 @@ search: 4 hit(s), first=😀
 skin family: 6 variants; MediumDark=👋🏾
 unicode >= 16.0: 25 emoji (total 1923)
 utf8 bytes: 4
+extract: I ❤️ 🚀 -> 2 emoji
 ```
 
 ## CLI
@@ -172,8 +176,9 @@ Flags: 270
 **支持哪些目标？**
 native / js / wasm / wasm-gc 共用一份纯 MoonBit 实现——零 FFI、无目标条件编译。
 
-**`search` 为什么相对慢（约 214 µs）？**
-对 1923 个名称做 O(n) 大小写不敏感子串扫描；名称倒排索引是 0.3.0 候选（见 [docs/known-gaps.md](docs/known-gaps.md) GAP-4）。
+**`search` 为什么相对慢（约 130 µs）？**
+对 1923 个名称做 O(n) 子串扫描，但复用预计算的小写名称（0.3.0），避免每次 1,923 次 lowercase 分配；
+trigram 倒排索引是 0.4.0 候选（见 [docs/known-gaps.md](docs/known-gaps.md) GAP-4）。
 
 **新增 emoji / 升级 Unicode 怎么做？**
 更新上游数据后 `moon run data/gen.mbtx` 重新生成，再跑全量门禁（`moon test` + 覆盖率门槛 + 变异矩阵）。禁止手改 `data/*.mbt`。
@@ -183,8 +188,9 @@ native / js / wasm / wasm-gc 共用一份纯 MoonBit 实现——零 FFI、无�
 ```bash
 moon check --deny-warn --target all   # 四目标零警告
 moon test --target native             # 全量测试
-moon run scripts/coverage_gate.mbtx   # 覆盖率门槛
-moon run scripts/mutation_test.mbtx   # 变异矩阵（慢）
+moon run scripts/coverage_gate.mbtx   # 覆盖率门槛（核心 98% / 库 96%）
+moon run scripts/mutation_test.mbtx   # 变异矩阵（17/17 KILLED，慢）
+node scripts/check_pages.mjs          # 展示页门禁（10 导出 + 语义 + 页面）
 bash scripts/local_ci.sh --quick      # 本地 CI（含 prove）
 ```
 

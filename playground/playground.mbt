@@ -16,9 +16,15 @@ fn version_text(e : @emoji.Emoji) -> String {
 }
 
 ///|
-/// 单行：glyph \t shortcode \t unicode 版本。
+/// 单行：glyph \t shortcode \t name \t unicode 版本。
 fn row(e : @emoji.Emoji) -> String {
-  e.to_string() + "\t" + shortcode_text(e) + "\t" + version_text(e)
+  e.to_string() +
+  "\t" +
+  shortcode_text(e) +
+  "\t" +
+  e.name() +
+  "\t" +
+  version_text(e)
 }
 
 ///|
@@ -36,7 +42,7 @@ fn lookup(q : String) -> @emoji.Emoji? {
 ///|
 #export_name("emoji_version")
 pub fn emoji_version() -> String {
-  "0.2.0"
+  "0.3.0"
 }
 
 ///|
@@ -46,7 +52,7 @@ pub fn emoji_count() -> Int32 {
 }
 
 ///|
-/// 按 CLDR 名称子串搜索（最多 24 条），每行 `glyph \t shortcode \t 版本`。
+/// 按 CLDR 名称子串搜索（最多 24 条），每行四列（glyph/短码/名称/版本）。
 #export_name("emoji_search")
 pub fn emoji_search(term : String) -> String {
   if term.length() == 0 {
@@ -72,6 +78,40 @@ pub fn emoji_inspect(q : String) -> String {
 }
 
 ///|
+/// 名称查询：glyph / name / shortcode → CLDR 名称。
+#export_name("emoji_name")
+pub fn emoji_name(q : String) -> String {
+  match lookup(q) {
+    Some(e) => e.name()
+    None => ""
+  }
+}
+
+///|
+/// 分组查询：`Group \t 默认子集数量`。
+#export_name("emoji_group")
+pub fn emoji_group(q : String) -> String {
+  match lookup(q) {
+    Some(e) => {
+      let group = e.group()
+      group.to_string() + "\t" + group.count().to_string()
+    }
+    None => ""
+  }
+}
+
+///|
+/// 9 个分组计数，每行 `Group \t count`。
+#export_name("emoji_stats")
+pub fn emoji_stats() -> String {
+  let lines : Array[String] = []
+  for group in @emoji.Group::iter() {
+    lines.push(group.to_string() + "\t" + group.count().to_string())
+  }
+  lines.join("\n")
+}
+
+///|
 /// 肤色变体：每行一个 glyph；不支持肤色时返回原 emoji 一行。
 #export_name("emoji_skin")
 pub fn emoji_skin(q : String) -> String {
@@ -92,7 +132,19 @@ pub fn emoji_skin(q : String) -> String {
 }
 
 ///|
-/// 随机 N 个默认肤色 emoji（1..40），每行 `glyph \t shortcode \t 版本`。
+/// 从文本中提取全部 emoji（四列一行）。
+#export_name("emoji_extract")
+pub fn emoji_extract(text : String) -> String {
+  let found = @emoji.extract(text)
+  let lines : Array[String] = []
+  for e in found {
+    lines.push(row(e))
+  }
+  lines.join("\n")
+}
+
+///|
+/// 随机 N 个默认肤色 emoji（1..40），每行四列。
 #export_name("emoji_random")
 pub fn emoji_random(n : Int32) -> String {
   let count = if n < 1 { 1 } else if n > 40 { 40 } else { n }

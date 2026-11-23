@@ -1,6 +1,6 @@
 # walkzzz/emoji.mbt API Reference
 
-> 0.2.0（工程增强批次；0.1.0 已于 2026-11-17 发布）· 上游对齐基准：Rust `emojis` 0.9.1（Unicode 18.0）
+> 0.3.0（getter / extract / 预计算索引；0.1.0 已于 2026-11-17 发布）· 上游对齐基准：Rust `emojis` 0.9.1（Unicode 18.0）
 > 标注 `moonbit` 的条目为 MoonBit 增值 API，非上游 API 面。
 > 形式化：`verify/` 包 5 goals proved（WSL + Z3），证明函数均被实现真实调用。
 
@@ -89,6 +89,21 @@
 
 - `Version::new(major, minor) -> Version` — 构造（上游 `UnicodeVersion::new` / `EmojiVersion::new`）
 - 支持 `<` / `>=` 等比较运算（`Compare`）
+- `Version::to_string(self) -> String` — `"16.0"`（0.3.0）
+
+## 0.3.0 新增
+
+| API | 签名 | 说明 |
+|---|---|---|
+| `Emoji::name` | `(Self) -> String` | CLDR 名称 getter |
+| `Emoji::group` | `(Self) -> Group` | 分组 getter |
+| `Emoji::shortcodes` | `(Self) -> Array[String]` | 全部短码（副本） |
+| `Emoji::emoji_version` | `(Self) -> Version` | UTS #51 版本 getter |
+| `Group::count` | `(Self) -> Int32` | 分组默认子集计数（O(1)，首次预计算） |
+| `extract` | `(String) -> Array[Emoji]` | 文本提取，最长 16 字符匹配 |
+| `get_by_name` | `(String) -> Emoji?` | 0.3.0 起 O(1) 名称哈希；大小写敏感 |
+
+语义说明：`extract` 跳过非 emoji 文本；相邻 emoji 不重叠；肤色/ZWJ 序列按具体 glyph 返回。
 
 ## CLI（`cmd/main`）
 
@@ -103,5 +118,6 @@
 ## 契约稳定性说明
 
 - 对外 API 面与上游 `emojis` 0.9.1 一致；破坏性变更仅在主版本升级时发生并公示迁移方案
-- 增值 API 均标注 `@since 0.1.0 moonbit`
+- 增值 API 均标注 `@since 0.1.0 moonbit`；0.3.0 新增 API 标注 above
+- 0.2.0 → 0.3.0 仅新增；`search` / `get_by_name` 结果与旧实现逐项一致（白盒对比测试）
 - 契约 diff 工具：`moon info`（对比 `.mbti`）

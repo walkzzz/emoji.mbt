@@ -9,35 +9,10 @@
 /// Returns the first match in CLDR order.
 /// (MoonBit-specific, @since 0.1.0 moonbit)
 pub fn get_by_name(name : String) -> Emoji? {
-  let mut i = 0
-  while i < @data.default_idxs.length() {
-    let idx = @data.default_idxs[i]
-    if @data.emojis_names[idx] == name {
-      return Some(emoji_at(idx))
-    }
-    i += 1
+  match name_hash().get(name) {
+    Some(idx) => Some(emoji_at(idx))
+    None => None
   }
-  None
-}
-
-///|
-/// 按 CLDR 名称大小写不敏感子串搜索 emoji（默认肤色子集，CLDR 顺序）。
-///
-/// Search emojis whose CLDR name contains the given term
-/// (case-insensitive, default skin tone subset, CLDR order).
-/// (MoonBit-specific, @since 0.1.0 moonbit)
-pub fn search(term : String) -> Array[Emoji] {
-  let t = term.to_lower()
-  let arr : Array[Emoji] = []
-  let mut i = 0
-  while i < @data.default_idxs.length() {
-    let idx = @data.default_idxs[i]
-    if @data.emojis_names[idx].to_lower().contains(t) {
-      arr.push(emoji_at(idx))
-    }
-    i += 1
-  }
-  arr
 }
 
 ///|
