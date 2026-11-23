@@ -1,0 +1,196 @@
+---
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs" @fs,
+  "moonbitlang/async/process" @proc,
+}
+---
+
+// emoji.mbt 变异测试（运行：moon run scripts/mutation_test.mbtx）
+// 对每个变异：生成变异源文件 → moon test → 判定 KILLED/SURVIVED → 恢复 → 汇总
+// Mutation testing for emoji.mbt: mutate a source line, run the full test
+// suite, classify KILLED/SURVIVED, restore, then print the summary.
+// 回归红线 / Regression red line: killed = total（击杀率 100%）。
+
+///|
+struct Mutation {
+  id : String
+  file : String
+  old_sub : String
+  new_sub : String
+  desc : String
+}
+
+///|
+let mutations : Array[Mutation] = [
+  {
+    id: "M01",
+    file: "query.mbt",
+    old_sub: "let cmp = pairs[mid].0.compare(key)",
+    new_sub: "let cmp = key.compare(pairs[mid].0)",
+    desc: "binary search comparison reversed",
+  },
+  {
+    id: "M02",
+    file: "query.mbt",
+    old_sub: "while lo <= hi {",
+    new_sub: "while lo < hi {",
+    desc: "binary search upper boundary loosened",
+  },
+  {
+    id: "M03",
+    file: "query.mbt",
+    old_sub: "lo = mid + 1",
+    new_sub: "lo = mid + 2",
+    desc: "binary search lower bound skips a slot",
+  },
+  {
+    id: "M04",
+    file: "emoji.mbt",
+    old_sub: "if emj == ev.major && emn == ev.minor {",
+    new_sub: "if emj == ev.major {",
+    desc: "emoji→unicode version mapping loosened",
+  },
+  {
+    id: "M05",
+    file: "verify/core.mbt",
+    old_sub: "idx >= 0 && idx <= 25",
+    new_sub: "idx >= 0 && idx <= 26",
+    desc: "skin tone selectable upper bound widened",
+  },
+  {
+    id: "M06",
+    file: "skin.mbt",
+    old_sub: "if ti >= self.variant_n {",
+    new_sub: "if ti > self.variant_n {",
+    desc: "with_skin_tone family bound loosened",
+  },
+  {
+    id: "M07",
+    file: "skin.mbt",
+    old_sub: "Some(self.shortcodes[0])",
+    new_sub: "Some(self.shortcodes[self.shortcodes.length() - 1])",
+    desc: "primary shortcode picks the last one",
+  },
+  {
+    id: "M08",
+    file: "group.mbt",
+    old_sub: "_ => Flags",
+    new_sub: "_ => Symbols",
+    desc: "group index fallback mapped to Symbols",
+  },
+  {
+    id: "M09",
+    file: "emoji.mbt",
+    old_sub: "pub fn count() -> Int32 {\n  @data.default_idxs.length()",
+    new_sub: "pub fn count() -> Int32 {\n  @data.emojis_glyphs.length()",
+    desc: "count returns all records instead of default subset",
+  },
+  {
+    id: "M10",
+    file: "extra.mbt",
+    old_sub: "if @data.emojis_names[idx] == name {",
+    new_sub: "if @data.emojis_names[idx] != name {",
+    desc: "name lookup predicate negated",
+  },
+  {
+    id: "M11",
+    file: "extra.mbt",
+    old_sub: "let t = term.to_lower()",
+    new_sub: "let t = term",
+    desc: "search case folding disabled",
+  },
+  {
+    id: "M12",
+    file: "extra.mbt",
+    old_sub: "@verify.version_ge(uv.major, uv.minor, v.major, v.minor)",
+    new_sub: "@verify.version_ge(v.major, v.minor, uv.major, uv.minor)",
+    desc: "version filter operands swapped",
+  },
+  {
+    id: "M13",
+    file: "cmd/main/main.mbt",
+    old_sub: "\"count\" => render_count()",
+    new_sub: "\"count\" => render_ls(args)",
+    desc: "CLI count dispatch routed to ls",
+  },
+]
+
+///|
+fn replace_all(s : String, old : String, new : String) -> String {
+  let parts = s.split(old).collect()
+  if parts.length() == 1 {
+    return s
+  }
+  let buf = StringBuilder()
+  for i, p in parts {
+    buf.write_string(p.to_owned())
+    if i < parts.length() - 1 {
+      buf.write_string(new)
+    }
+  }
+  buf.to_string()
+}
+
+///|
+async fn run_tests() -> Int {
+  let (code, _out, _err) = @proc.collect_output("moon", ["test", "--target", "native"], cwd=".") catch {
+    _ => panic()
+  }
+  code
+}
+
+///|
+async fn main raise {
+  let files = [
+    "query.mbt",
+    "emoji.mbt",
+    "skin.mbt",
+    "group.mbt",
+    "extra.mbt",
+    "verify/core.mbt",
+    "cmd/main/main.mbt",
+  ]
+  let sources : Map[String, String] = Map([])
+  for f in files {
+    let content = @fs.read_file(f).text() catch { _ => panic() }
+    sources[f] = content
+  }
+  let mut killed = 0
+  let mut survived = 0
+  let results : Array[String] = []
+  for m in mutations {
+    let original = sources.get(m.file).unwrap_or("")
+    let mutated = replace_all(original, m.old_sub, m.new_sub)
+    if mutated == original {
+      results.push("\{m.id}: NOT-APPLIED (pattern not found: \{m.old_sub})")
+      continue
+    }
+    @fs.write_file(m.file, mutated)
+    let code = run_tests()
+    if code == 0 {
+      survived += 1
+      results.push("\{m.id}: SURVIVED — \{m.desc}")
+    } else {
+      killed += 1
+      results.push("\{m.id}: KILLED — \{m.desc}")
+    }
+    @fs.write_file(m.file, original)
+  }
+  let final_code = run_tests()
+  for r in results {
+    println(r)
+  }
+  println("=== mutation summary ===")
+  println("killed=\{killed} survived=\{survived} total=\{mutations.length()}")
+  if final_code == 0 {
+    println("baseline restored: tests green")
+  } else {
+    println("WARNING: baseline tests failing after restore — manual check needed")
+    panic()
+  }
+  if survived > 0 {
+    println("FAIL: survived mutations above zero")
+    panic()
+  }
+}

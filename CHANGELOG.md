@@ -1,0 +1,68 @@
+# Changelog
+
+本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
+
+## [0.2.0] - 未发布（工程增强批次）
+
+### Added — 展示页与浏览器演示
+
+- GitHub Pages 库首页（`docs/index.html`）：Hero emoji 墙、12 项能力、4 张浏览器内演示（名称搜索 / 精确查询 / 肤色变体 / 随机）、快速开始、API 表、质量指标与文档入口；深浅主题、文档跳转。
+- `playground/` 导出层：6 个函数（版本、计数、搜索、查询、肤色、随机），结果以文本行跨 JS 边界，无后端。
+- `scripts/check_pages.mjs`：55 项门禁（构建产物、导出、搜索/查询/肤色/随机语义、页面结构、文档链接、口径数字）。
+
+### Added — 形式化验证
+
+- `verify/` 包（`proof_enabled = true`）：5 个证明函数（WSL Ubuntu + Z3 4.8.12，`moon prove`）
+  - `mid_point`：二分查找中点 ∈ [lo, hi]，规避 `lo + hi` 溢出（被 `binary_search` 真实调用）
+  - `tone_selectable`：肤色序号可选域 0..25（被 `tone_from_idx` 真实调用）
+  - `family_offset`：族内偏移 ∈ [base, base+n)（被 `with_skin_tone` 真实调用）
+  - `version_ge`：`Version` 字典序比较语义（被 `iter_version_ge` 真实调用）
+  - `in_default_subset`：默认肤色子集谓词（白盒数据不变量）
+
+### Added — 测试矩阵
+
+- 属性测试 `emoji_prop_wbtest.mbt`（quickcheck，固定 seed 2026-2032）：族结构不变量、肤色枚举往返、索引命中、区间过滤、Version 反对称
+- 基准测试 `emoji_bench_test.mbt`（moon bench）：glyph/shortcode 查询、迭代、搜索、肤色展开
+- CLI 白盒测试 `cmd/main/cli_wbtest.mbt`：`render_*` 纯函数全分支（ls/search/find/show/count/usage）
+- `README.mbt.md` 全部代码块改为可执行 doctest（`mbt check`，随 `moon test` 运行）
+
+### Added — 工程质量
+
+- 覆盖率门槛脚本 `scripts/coverage_gate.mbtx`（核心 ≥ 95%、库 ≥ 90%，硬门禁）
+- 变异测试脚本 `scripts/mutation_test.mbtx`（13 变异点，击杀率 100% 为回归红线）
+- GitHub Actions CI 七 job：四目标 deny-warn / `.mbti` 契约漂移 / `moon prove` / native 三平台矩阵 / 便携三目标 / 覆盖率门槛 / 手动变异
+- Release 工作流（手动 `RELEASE` 确认 + dry-run + publish）
+- 本地门禁 `scripts/local_ci.sh`（与 CI jobs 对齐，`--quick` 跳过变异）
+- `examples/tour` 可运行功能巡览示例
+- 社区文件：CHANGELOG / CONTRIBUTING / SECURITY / CODE_OF_CONDUCT / THIRD_PARTY_NOTICES / issue 与 PR 模板
+- `.mbti` 契约入库并纳入 drift 门禁
+
+### Changed — 性能
+
+- `iter()` 改为惰性迭代（不再每次分配 1923 元素数组），`Group::emojis()` 同步受益
+- `binary_search` 中点改为 `lo + (hi - lo) / 2`，规避 Int32 溢出
+
+### Docs
+
+- `docs/TEST_REPORT.md`（测试矩阵/覆盖率/变异/基准/形式化实测）
+- `docs/GATE_REPORT.md`（上游库质量门禁：一票否决 V1-V7 + 11 维度评分）
+- `docs/known-gaps.md`（真话台账）
+- 双 README 更新（测试数、覆盖率、变异、CI badge、示例）
+
+## [0.1.0] - 2026-11-17
+
+首个公开发布版本。API 对齐 Rust `emojis` 0.9.1（Unicode 18.0）。
+
+- 新增：核心 API——`iter` / `get`（FE0F 容忍）/ `get_by_shortcode` / `count`，`Emoji` 元数据（`name` / `group` / `emoji_version` / `unicode_version()` / `skin_tone()` / `skin_tones()` / `with_skin_tone()` / `shortcode()` / `shortcodes` / `utf8_bytes()` / `to_string()`）
+- 新增：`Group`（9 变体，`iter` / `emojis` / `to_string`）与 `SkinTone`（26 变体，顺序编号与上游一致）
+- 新增：`Version`（`new` 构造 + `Compare` 比较）
+- 新增（`@since 0.1.0 moonbit` 增值 API）：`get_by_name` / `search` / `random` / `random_with`（chacha8 可复现）/ `iter_version_ge` / `Group::to_string` / `SkinTone::to_string`
+- 新增：数据管线 `data/gen.mbtx`（单一事实源：上游 `src/gen/*.rs`，3963 emojis / 5399 glyph keys / 1913 shortcodes / 9 版本映射 / default_idxs）
+- 新增：CLI `cmd/main`（`ls` / `search` / `find` / `show` / `count`）
+- 新增：双语文档（可执行 doctest）、`docs/api_reference.md`、`docs/api_map.md`、rules/roadmap
+- 质量：四目标（native/wasm-gc/js/wasm）`moon check --deny-warn` 零警告；32 项测试（黑盒+白盒+数据一致性不变量）四目标全过；质量门禁 94/100 优秀
+
+## 数据来源与许可
+
+- API 设计移植自 [emojis](https://github.com/rossmacarthur/emojis) 0.9.1（MIT OR Apache-2.0）
+- Emoji 数据派生自 Unicode 18.0 emoji 数据（Unicode License v3）与 [gemoji](https://github.com/github/gemoji) v4.1.0（MIT）

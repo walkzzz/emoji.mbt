@@ -2,6 +2,7 @@
 
 > 上游：Rust `emojis` 0.9.1（Unicode 18.0）→ MoonBit 纯移植，四目标
 > API 对齐地图：`docs/api_map.md`（S0 产出，单一权威）
+> 质量证据：`docs/TEST_REPORT.md` / `docs/GATE_REPORT.md` / `docs/known-gaps.md`
 
 ## Sprint 总览
 
@@ -16,25 +17,39 @@
 | S6 | CLI：cmd/main（ls/search/find/show/count） | ✅ 完成 2026-11-17 | a5f2a1c |
 | S7 | 文档与验证：README.mbt.md 可执行文档、api_reference、（可选）moon prove | ✅ 完成 2026-11-17 | 8e14fee |
 | S8 | 发布：Warning 终审 → 质量门禁三步 → 发布 7 步 → moon publish | ✅ 完成 2026-11-17 | a68449d（tag v0.1.0） |
+| S9 | 工程增强（按 gbz185 标准）：verify 形式化、属性/基准/CLI 测试、覆盖率门槛、变异矩阵、CI/发布工作流、社区文件、示例、文档收口 | ✅ 完成 2026-11-20 | 待提交 |
 
 ## 发布记录
 
 - **0.1.0 已发布至 mooncakes.io**（2026-11-17）：`moon publish` Server 200 OK；dry-run 预检 202 Accepted
 - 安装：`moon add walkzzz/emoji.mbt`
 - 质量门禁：PASS，94/100（优秀）；一票否决 0/7
-- 0.2.0 整改项：① 隔离 gen.mbtx 开发期依赖（async/x）；② moon coverage 量化覆盖率；③ iter() 惰性化
+- **0.2.0 待发布（由维护者亲自执行）**：工程增强批次（形式化 5 goals / 覆盖率 98% 核心 / 变异 13/13 / CI 七 job）；发布序列见 `docs/GATE_REPORT.md` §4
 
-## S0 已交付
+## S9 已交付（0.2.0 工程增强批次）
 
-- `docs/api_map.md`：上游 3 个顶层函数 + Emoji 11 方法 + Group/SkinTone/Version 全签名（lib.rs 744 行源码实证）
-- 关键修正：0.9.1 无 subgroup/keywords API；search 降级为 MoonBit 增值 API
-- 数据管线改道：gen.rs 单一事实源（放弃三源合并解析）
-- 标准库探针结论：可用 API + 弃用清单锁定（api_map.md §3）
+- **形式化**：`verify/` 包（proof_enabled）5 goals proved（WSL Ubuntu + Z3 4.8.12）——mid_point / tone_selectable / family_offset / version_ge 均接入实现（"已证明=已使用"），in_default_subset 作为数据不变量
+- **测试矩阵**：属性测试（quickcheck，seed 2026-2032）、基准测试（moon bench 8 项）、CLI 白盒测试（12 项）、README doctest 可执行
+- **覆盖率**：核心 98%（191/194）、库 95%（256/268）；`scripts/coverage_gate.mbtx` 硬门槛（核心 ≥ 95%、库 ≥ 90%）
+- **变异**：`scripts/mutation_test.mbtx` 13 变异点全 KILLED（击杀率 100%）
+- **CI**：check（四目标 deny-warn）/ contract（.mbti drift）/ prove（Z3）/ test-native（三平台矩阵）/ test-portable（三目标）/ coverage / mutation（手动）
+- **发布**：release.yml（手动 `RELEASE` 确认 + dry-run + publish）
+- **文档**：TEST_REPORT / GATE_REPORT / known-gaps / 双 README / CHANGELOG / CONTRIBUTING / SECURITY / CoC / THIRD_PARTY_NOTICES / issue+PR 模板
+- **代码**：iter() 惰性化、二分中点溢出防护（`lo + (hi-lo)/2`）、CLI 渲染纯函数化
+
+## 0.3.0 候选（按需）
+
+- `search` / `get_by_name` 倒排索引（当前 O(n)，实测亚毫秒~214µs）
+- 零分配迭代视图（当前每元素构造 `Emoji`）
+- `gen.mbtx` 依赖隔离（把 async/x 从开发期脚本剥离为独立工具包）
+- Unicode 版本升级脚本化（当前随上游 `gen.rs` 重新生成）
 
 ## 验收基线（每 Sprint）
 
 ```bash
 moon check --deny-warn --target all   # 四目标零警告
-moon test                              # 全目标全通过
-moon info && moon fmt                  # .mbti 契约 + 格式
+moon test --target native             # 全量测试
+moon test --target js                 # 便携目标
+moon run scripts/coverage_gate.mbtx   # 覆盖率门槛
+moon info && moon fmt                 # .mbti 契约 + 格式
 ```

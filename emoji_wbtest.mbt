@@ -220,3 +220,94 @@ test "data: default_idxs 严格递增且等于默认子集" {
     j += 1
   }
 }
+
+///|
+test "private: tone_from_idx 越界返回 None" {
+  assert_true(tone_from_idx(-1) is None)
+  assert_true(tone_from_idx(-100) is None)
+  assert_true(tone_from_idx(26) is None)
+  assert_true(tone_from_idx(1000) is None)
+}
+
+///|
+test "private: tone_from_idx 与 tone_to_idx 全 26 往返" {
+  let mut i = 0
+  while i < 26 {
+    let tone = tone_from_idx(i).unwrap()
+    assert_eq(tone_to_idx(tone), i)
+    assert_eq(tone.to_string(), tone_from_idx(i).unwrap().to_string())
+    i += 1
+  }
+}
+
+///|
+test "private: binary_search 命中/未命中/空表分支" {
+  let pairs : Array[(String, Int32)] = [("a", 0), ("b", 1), ("c", 2)]
+  assert_eq(binary_search(pairs, "a"), Some(0))
+  assert_eq(binary_search(pairs, "b"), Some(1))
+  assert_eq(binary_search(pairs, "c"), Some(2))
+  assert_eq(binary_search(pairs, "aa"), None)
+  assert_eq(binary_search(pairs, "d"), None)
+  assert_eq(binary_search(pairs, "0"), None)
+  let empty : Array[(String, Int32)] = []
+  assert_eq(binary_search(empty, "a"), None)
+}
+
+///|
+test "data: 默认子集谓词可执行不变量（verify 接入）" {
+  let mut i = 0
+  while i < @data.default_idxs.length() {
+    let idx = @data.default_idxs[i]
+    assert_true(
+      @verify.in_default_subset(
+        @data.emojis_base_idxs[idx],
+        @data.emojis_tone_idxs[idx],
+      ),
+    )
+    i += 1
+  }
+}
+
+///|
+test "data: 全量记录族结构基础不变量" {
+  let n = @data.emojis_glyphs.length()
+  let mut i = 0
+  while i < n {
+    let base = @data.emojis_base_idxs[i]
+    let vn = @data.emojis_variant_ns[i]
+    let tone = @data.emojis_tone_idxs[i]
+    assert_true(vn >= 0)
+    if base < 0 {
+      assert_true(tone < 0)
+      assert_true(vn == 0)
+    } else {
+      assert_true(vn >= 1)
+      assert_true(tone >= 0 && tone < vn)
+      assert_true(base + vn <= n)
+    }
+    i += 1
+  }
+}
+
+///|
+test "data: 短码索引键都在对应记录短码数组中" {
+  let mut i = 0
+  while i < @data.shortcode_index.length() {
+    let (key, idx) = @data.shortcode_index[i]
+    assert_true(@data.emojis_shortcodes[idx].contains(key))
+    i += 1
+  }
+}
+
+///|
+test "data: emoji_at 全量字段非空" {
+  let n = @data.emojis_glyphs.length()
+  let mut i = 0
+  while i < n {
+    let e = emoji_at(i)
+    assert_true(e.glyph.length() > 0)
+    assert_true(e.name.length() > 0)
+    assert_eq(e.glyph, @data.emojis_glyphs[i])
+    i += 1
+  }
+}

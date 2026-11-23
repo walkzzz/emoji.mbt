@@ -1,0 +1,124 @@
+---
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/process" @proc,
+  "moonbitlang/core/string",
+}
+---
+
+// 覆盖率门槛（MoonBit 脚本）：跑 native 覆盖率采集，解析 full_summary，
+// 对库代码（根包 + verify）与核心代码（排除 CLI）分别设硬门槛。
+// 生成表（data）与演示代码（examples）不参与度量。
+// Coverage gate: collect native coverage, parse full_summary, and enforce
+// thresholds over library code (root + verify) and core code (excluding CLI).
+// Generated tables (data) and the runnable demo (examples) are excluded.
+//
+// 运行 / Run: moon run scripts/coverage_gate.mbtx
+// 核心门槛 / core threshold: 95%   库门槛 / library threshold: 90%
+
+///|
+let core_threshold : Int = 95
+
+///|
+let library_threshold : Int = 90
+
+///|
+fn split_ratio(s : String) -> (Int, Int)? {
+  let parts = s.split("/").collect()
+  if parts.length() != 2 {
+    return None
+  }
+  let a = @string.parse_int(parts[0].to_owned()) catch { _ => return None }
+  let b = @string.parse_int(parts[1].to_owned()) catch { _ => return None }
+  Some((a, b))
+}
+
+///|
+fn pct(covered : Int, total : Int) -> Int {
+  if total == 0 {
+    100
+  } else {
+    covered * 100 / total
+  }
+}
+
+///|
+async fn main raise {
+  let (test_code, _out, err) = @proc.collect_output(
+    "moon",
+    ["test", "--target", "native", "--enable-coverage"],
+    cwd=".",
+  ) catch {
+    _ => panic()
+  }
+  if test_code != 0 {
+    println("coverage gate: moon test failed")
+    println(err.text())
+    panic()
+  }
+  let (report_code, report, report_err) = @proc.collect_output(
+    "moon",
+    ["coverage", "report", "-f", "full_summary"],
+    cwd=".",
+  ) catch {
+    _ => panic()
+  }
+  if report_code != 0 {
+    println("coverage gate: moon coverage report failed")
+    println(report_err.text())
+    panic()
+  }
+  let text = report.text()
+  let mut core_covered = 0
+  let mut core_total = 0
+  let mut lib_covered = 0
+  let mut lib_total = 0
+  for raw in text.split("\n") {
+    let trimmed = raw.to_owned().trim(chars="\r").to_owned()
+    if trimmed.length() == 0 {
+      continue
+    }
+    let parts = trimmed.split(": ").collect()
+    if parts.length() != 2 {
+      continue
+    }
+    let path = parts[0].to_owned()
+    if path == "Total" {
+      continue
+    }
+    let ratio = split_ratio(parts[1].to_owned())
+    match ratio {
+      Some((c, t)) => {
+        let is_cli = path.contains("cmd")
+        let is_data = path.contains("data")
+        let is_example = path.contains("examples")
+        if !is_data && !is_example {
+          lib_covered += c
+          lib_total += t
+        }
+        if !is_cli && !is_data && !is_example {
+          core_covered += c
+          core_total += t
+        }
+      }
+      None => ()
+    }
+  }
+  let core = pct(core_covered, core_total)
+  let library = pct(lib_covered, lib_total)
+  println(
+    "core (root + verify, no CLI/data/examples): \{core_covered}/\{core_total} = \{core}% (threshold \{core_threshold}%)",
+  )
+  println(
+    "library (root + verify + CLI): \{lib_covered}/\{lib_total} = \{library}% (threshold \{library_threshold}%)",
+  )
+  if core < core_threshold {
+    println("FAIL: core coverage below threshold")
+    panic()
+  }
+  if library < library_threshold {
+    println("FAIL: library coverage below threshold")
+    panic()
+  }
+  println("PASS: coverage gate satisfied")
+}

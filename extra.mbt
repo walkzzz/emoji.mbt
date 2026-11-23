@@ -72,5 +72,8 @@ pub fn random_with(r : @random.Rand) -> Emoji? {
 /// recommendation of filtering by `unicode_version()`.
 /// (MoonBit-specific, @since 0.1.0 moonbit)
 pub fn iter_version_ge(v : Version) -> Iter[Emoji] {
-  iter().filter(fn(e) { e.unicode_version() >= v })
+  iter().filter(fn(e) {
+    let uv = e.unicode_version()
+    @verify.version_ge(uv.major, uv.minor, v.major, v.minor)
+  })
 }

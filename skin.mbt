@@ -49,7 +49,7 @@ pub extend SkinTone with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// SkinTone 序号转枚举（数据表 tone_idx 列 → SkinTone）。
 fn tone_from_idx(i : Int32) -> SkinTone? {
-  if i < 0 || i > 25 {
+  if !@verify.tone_selectable(i) {
     return None
   }
   Some(
@@ -159,7 +159,7 @@ pub fn Emoji::with_skin_tone(self : Emoji, tone : SkinTone) -> Emoji? {
   if ti >= self.variant_n {
     return None
   }
-  Some(emoji_at(self.base_idx + ti))
+  Some(emoji_at(@verify.family_offset(self.base_idx, ti, self.variant_n)))
 }
 
 ///|

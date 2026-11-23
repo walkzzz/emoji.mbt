@@ -1,0 +1,131 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "walkzzz/emoji.mbt"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/random",
+}
+
+// Values
+pub fn count() -> Int32
+
+pub fn get(String) -> Emoji?
+
+pub fn get_by_name(String) -> Emoji?
+
+pub fn get_by_shortcode(String) -> Emoji?
+
+pub fn iter() -> Iter[Emoji]
+
+pub fn iter_version_ge(Version) -> Iter[Emoji]
+
+pub fn random() -> Emoji?
+
+pub fn random_with(@random.Rand) -> Emoji?
+
+pub fn search(String) -> Array[Emoji]
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub struct Emoji {
+  glyph : String
+  name : String
+  emoji_version : Version
+  group : Group
+  base_idx : Int32
+  variant_n : Int32
+  tone_idx : Int32
+  shortcodes : Array[String]
+}
+pub fn Emoji::shortcode(Self) -> String?
+pub fn Emoji::skin_tone(Self) -> SkinTone?
+pub fn Emoji::skin_tones(Self) -> Iter[Self]?
+pub fn Emoji::to_repr(Self) -> @debug.Repr
+pub fn Emoji::to_string(Self) -> String
+pub fn Emoji::unicode_version(Self) -> Version
+pub fn Emoji::utf8_bytes(Self) -> Bytes
+pub fn Emoji::with_skin_tone(Self, SkinTone) -> Self?
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum Group {
+  SmileysAndEmotion
+  PeopleAndBody
+  AnimalsAndNature
+  FoodAndDrink
+  TravelAndPlaces
+  Activities
+  Objects
+  Symbols
+  Flags
+}
+pub fn Group::compare(Self, Self) -> Int32
+pub fn Group::emojis(Self) -> Iter[Emoji]
+pub fn Group::equal(Self, Self) -> Bool
+pub fn Group::iter() -> Iter[Self]
+pub fn Group::not_equal(Self, Self) -> Bool
+pub fn Group::op_ge(Self, Self) -> Bool
+pub fn Group::op_gt(Self, Self) -> Bool
+pub fn Group::op_le(Self, Self) -> Bool
+pub fn Group::op_lt(Self, Self) -> Bool
+pub fn Group::to_repr(Self) -> @debug.Repr
+pub fn Group::to_string(Self) -> String
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum SkinTone {
+  Default
+  Light
+  MediumLight
+  Medium
+  MediumDark
+  Dark
+  LightAndMediumLight
+  LightAndMedium
+  LightAndMediumDark
+  LightAndDark
+  MediumLightAndLight
+  MediumLightAndMedium
+  MediumLightAndMediumDark
+  MediumLightAndDark
+  MediumAndLight
+  MediumAndMediumLight
+  MediumAndMediumDark
+  MediumAndDark
+  MediumDarkAndLight
+  MediumDarkAndMediumLight
+  MediumDarkAndMedium
+  MediumDarkAndDark
+  DarkAndLight
+  DarkAndMediumLight
+  DarkAndMedium
+  DarkAndMediumDark
+}
+pub fn SkinTone::compare(Self, Self) -> Int32
+pub fn SkinTone::equal(Self, Self) -> Bool
+pub fn SkinTone::not_equal(Self, Self) -> Bool
+pub fn SkinTone::op_ge(Self, Self) -> Bool
+pub fn SkinTone::op_gt(Self, Self) -> Bool
+pub fn SkinTone::op_le(Self, Self) -> Bool
+pub fn SkinTone::op_lt(Self, Self) -> Bool
+pub fn SkinTone::to_repr(Self) -> @debug.Repr
+pub fn SkinTone::to_string(Self) -> String
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) struct Version {
+  major : Int32
+  minor : Int32
+}
+pub fn Version::compare(Self, Self) -> Int32
+pub fn Version::equal(Self, Self) -> Bool
+pub fn Version::new(Int32, Int32) -> Self
+pub fn Version::not_equal(Self, Self) -> Bool
+pub fn Version::op_ge(Self, Self) -> Bool
+pub fn Version::op_gt(Self, Self) -> Bool
+pub fn Version::op_le(Self, Self) -> Bool
+pub fn Version::op_lt(Self, Self) -> Bool
+pub fn Version::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

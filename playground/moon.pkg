@@ -1,0 +1,5 @@
+import {
+  "walkzzz/emoji.mbt" @emoji,
+}
+
+pkgtype(kind: "foreign_library")

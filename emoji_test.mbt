@@ -111,6 +111,10 @@ test "unicode_version: Emoji 11 前版本派生（上游 🍎 示例）" {
   let apple = @emoji.get("🍎").unwrap()
   assert_eq(apple.emoji_version, @emoji.Version::new(0, 6))
   assert_eq(apple.unicode_version(), @emoji.Version::new(6, 0))
+  // (0,6) 与 (0,7) major 相同：必须按 minor 区分映射，不能只匹配 major
+  let neutral = @emoji.get("😐").unwrap()
+  assert_eq(neutral.emoji_version, @emoji.Version::new(0, 7))
+  assert_eq(neutral.unicode_version(), @emoji.Version::new(7, 0))
   let villain = @emoji.get("🦹").unwrap()
   assert_eq(villain.emoji_version, @emoji.Version::new(11, 0))
   assert_eq(villain.unicode_version(), @emoji.Version::new(11, 0))
@@ -172,4 +176,167 @@ test "iter_version_ge: 版本过滤（增值 API）" {
 test "utf8_bytes: UTF-8 字节编码（上游 🚀 as_bytes 示例）" {
   let rocket = @emoji.get("🚀").unwrap()
   assert_eq(rocket.utf8_bytes(), b"\xf0\x9f\x9a\x80")
+}
+
+///|
+test "Version: 字典序比较与字段" {
+  let a = @emoji.Version::new(1, 2)
+  let b = @emoji.Version::new(1, 3)
+  let c = @emoji.Version::new(2, 0)
+  assert_true(a < b)
+  assert_true(a <= b)
+  assert_true(b > a)
+  assert_true(b >= a)
+  assert_true(a < c)
+  assert_true(a != b)
+  assert_true(a == @emoji.Version::new(1, 2))
+  assert_true(a.compare(a) == 0)
+  assert_true(a.compare(b) < 0)
+  assert_true(c.compare(a) > 0)
+  assert_eq(a.major, 1)
+  assert_eq(a.minor, 2)
+}
+
+///|
+test "Group: to_string 与 iter 顺序/数量一致" {
+  let expected = [
+    "SmileysAndEmotion", "PeopleAndBody", "AnimalsAndNature", "FoodAndDrink", "TravelAndPlaces",
+    "Activities", "Objects", "Symbols", "Flags",
+  ]
+  let groups = @emoji.Group::iter().collect()
+  assert_eq(groups.length(), 9)
+  let mut i = 0
+  while i < 9 {
+    assert_eq(groups[i].to_string(), expected[i])
+    i += 1
+  }
+}
+
+///|
+test "SkinTone: to_string 全 26 变体" {
+  let expected = [
+    "Default", "Light", "MediumLight", "Medium", "MediumDark", "Dark", "LightAndMediumLight",
+    "LightAndMedium", "LightAndMediumDark", "LightAndDark", "MediumLightAndLight",
+    "MediumLightAndMedium", "MediumLightAndMediumDark", "MediumLightAndDark", "MediumAndLight",
+    "MediumAndMediumLight", "MediumAndMediumDark", "MediumAndDark", "MediumDarkAndLight",
+    "MediumDarkAndMediumLight", "MediumDarkAndMedium", "MediumDarkAndDark", "DarkAndLight",
+    "DarkAndMediumLight", "DarkAndMedium", "DarkAndMediumDark",
+  ]
+  let tones = skin_tone_variants()
+  assert_eq(tones.length(), 26)
+  let mut i = 0
+  while i < 26 {
+    assert_eq(tones[i].to_string(), expected[i])
+    i += 1
+  }
+}
+
+///|
+/// 按枚举声明顺序返回全部 26 个肤色。
+fn skin_tone_variants() -> Array[@emoji.SkinTone] {
+  [
+    @emoji.Default,
+    @emoji.Light,
+    @emoji.MediumLight,
+    @emoji.Medium,
+    @emoji.MediumDark,
+    @emoji.Dark,
+    @emoji.LightAndMediumLight,
+    @emoji.LightAndMedium,
+    @emoji.LightAndMediumDark,
+    @emoji.LightAndDark,
+    @emoji.MediumLightAndLight,
+    @emoji.MediumLightAndMedium,
+    @emoji.MediumLightAndMediumDark,
+    @emoji.MediumLightAndDark,
+    @emoji.MediumAndLight,
+    @emoji.MediumAndMediumLight,
+    @emoji.MediumAndMediumDark,
+    @emoji.MediumAndDark,
+    @emoji.MediumDarkAndLight,
+    @emoji.MediumDarkAndMediumLight,
+    @emoji.MediumDarkAndMedium,
+    @emoji.MediumDarkAndDark,
+    @emoji.DarkAndLight,
+    @emoji.DarkAndMediumLight,
+    @emoji.DarkAndMedium,
+    @emoji.DarkAndMediumDark,
+  ]
+}
+
+///|
+test "skin_tones: 26 族逐变体肤色与位置一一对应" {
+  let couple = @emoji.get("👩‍❤️‍👨").unwrap()
+  let all = couple.skin_tones().unwrap().collect()
+  assert_eq(all.length(), 26)
+  let tones = skin_tone_variants()
+  let mut i = 0
+  while i < 26 {
+    assert_eq(all[i].skin_tone(), Some(tones[i]))
+    assert_eq(all[i].with_skin_tone(tones[i]).unwrap().glyph, all[i].glyph)
+    i += 1
+  }
+}
+
+///|
+test "with_skin_tone: 族内选择与越族边界" {
+  let hand = @emoji.get("👋").unwrap()
+  assert_eq(hand.skin_tones().unwrap().count(), 6)
+  assert_eq(hand.with_skin_tone(@emoji.Default).unwrap().glyph, "👋")
+  assert_eq(hand.with_skin_tone(@emoji.Dark).unwrap().glyph, "👋🏿")
+  assert_true(hand.with_skin_tone(@emoji.LightAndMediumLight) is None)
+}
+
+///|
+test "shortcode: 空短码数组返回 None" {
+  // 🫫 在 gemoji 中无短码（短码表对应空数组）
+  let face = @emoji.get("🫫").unwrap()
+  assert_eq(face.shortcodes.length(), 0)
+  assert_true(face.shortcode() is None)
+  assert_true(face.skin_tone() is None)
+}
+
+///|
+test "get_by_name: 大小写敏感且空串不命中" {
+  assert_true(@emoji.get_by_name("Rocket") is None)
+  assert_true(@emoji.get_by_name("") is None)
+}
+
+///|
+test "search: 空串返回全量、无匹配返回空数组" {
+  assert_eq(@emoji.search("").length(), @emoji.count())
+  assert_eq(@emoji.search("zzzz-no-such-name").length(), 0)
+}
+
+///|
+test "iter_version_ge: 版本边界与严格过滤" {
+  let v13 = @emoji.Version::new(13, 0)
+  let matches = @emoji.iter_version_ge(v13).collect()
+  assert_true(matches.length() > 0)
+  assert_true(matches.length() < @emoji.count())
+  let mut i = 0
+  while i < matches.length() {
+    let uv = matches[i].unicode_version()
+    assert_true(uv >= v13)
+    i += 1
+  }
+}
+
+///|
+test "random_with: 结果落在默认肤色子集内" {
+  let seed = b"\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f"
+  let r : @random.Rand = @random.Rand::chacha8(seed~)
+  let mut i = 0
+  while i < 32 {
+    let e = @emoji.random_with(r).unwrap()
+    let tone = e.skin_tone()
+    assert_true(tone is None || tone is Some(@emoji.Default))
+    assert_eq(@emoji.get(e.glyph).unwrap().glyph, e.glyph)
+    i += 1
+  }
+}
+
+///|
+test "count: 上游 0.9.1 / Unicode 18.0 默认子集规模" {
+  assert_eq(@emoji.count(), 1923)
 }

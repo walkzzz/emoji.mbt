@@ -62,6 +62,15 @@
 ### R16 — 迭代清理
 迭代后 `git status` 确认，删除临时文件/探针脚本/未跟踪垃圾文件，不入库 `_build/`。
 
+### R17 — 覆盖率与变异红线
+合入前 `moon run scripts/coverage_gate.mbtx` 必须通过（核心包 ≥ 95%、库含 CLI ≥ 90%）；`moon run scripts/mutation_test.mbtx` 必须全 KILLED。新增/修改核心逻辑须同步维护变异点，禁止降低门槛来"通过"。
+
+### R18 — 形式化"已证明 = 已使用"
+`verify/` 中的证明函数必须被主包实现真实调用（`mid_point` / `tone_selectable` / `family_offset` / `version_ge`）或数据不变量真实消费（`in_default_subset`）。新增 prove 义务必须同步接线，禁止只写不用的"装饰性证明"。CI prove job（Z3）为合入门禁。
+
+### R19 — 数据表禁止手改
+`data/*.mbt` 为生成物（文件头 DO NOT EDIT）；任何数据变更必须改 `data/gen.mbtx` 或上游数据源后重新生成，并跑白盒数据不变量与全量门禁。
+
 ## 代码约定
 
 - block 风格：顶层项以 `///|` 分隔

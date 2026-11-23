@@ -1,5 +1,13 @@
 # walkzzz/emoji.mbt
 
+![MoonBit](https://img.shields.io/badge/MoonBit-0.2.0-blue)
+![tests](https://img.shields.io/badge/tests-75%20%C3%974%20targets-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-95%25%20(library)%20%2F%2098%25%20(core)-brightgreen)
+![mutation](https://img.shields.io/badge/mutation-13%2F13%20KILLED-brightgreen)
+![prove](https://img.shields.io/badge/prove-5%20goals%20proved-blueviolet)
+![targets](https://img.shields.io/badge/targets-native%20%7C%20js%20%7C%20wasm%20%7C%20wasm--gc-informational)
+![license](https://img.shields.io/badge/license-Apache--2.0-green)
+
 ✨ Pure MoonBit emoji library: lookup emoji, access metadata and GitHub shortcodes, iterate over all emoji in Unicode CLDR order. Zero FFI, multi-target (native / wasm-gc / js / wasm).
 
 API ported from Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9.1, built on the Unicode 18.0 emoji data.
@@ -8,10 +16,25 @@ API ported from Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9.1, 
 
 - O(log n) lookup by glyph (accepts unqualified / minimally qualified input), gemoji shortcode, or exact CLDR name
 - Rich metadata: name, group, emoji version, Unicode version, skin tone, shortcodes
-- CLDR-ordered iteration over all emojis (default skin tone only), per-group iteration
+- CLDR-ordered iteration over all emojis (default skin tone only), per-group iteration; `iter()` is lazy
 - Skin tone families: iterate all variants (up to 26 combinations) or select a specific tone
 - MoonBit value-add APIs (`@since 0.1.0 moonbit`): `count`, `get_by_name`, `search`, `random` / `random_with`, `iter_version_ge`, `Group::to_string`, `SkinTone::to_string`
 - Built-in CLI: `ls` / `search` / `find` / `show` / `count`
+- Runnable example: `moon run examples/tour`
+
+## Engineering quality (verified)
+
+| Dimension | Measured evidence |
+|-----------|-------------------|
+| Tests | **75/75** on native; the same suite is green on js / wasm / wasm-gc |
+| Test layers | black-box + white-box + quickcheck properties (fixed seeds) + CLI rendering + executable README doctests |
+| Coverage | core **98%** (191/194), library incl. CLI **95%** (256/268); hard gate core >=95%, library >=90% |
+| Mutation | **13/13 KILLED** (100%, `scripts/mutation_test.mbtx`) |
+| Formal verification | **5 goals proved** (`moon prove` + Z3 4.8.12; every proven function is really called) |
+| CI | check (4 targets deny-warn) / contract (.mbti drift) / prove / native 3-OS matrix / portable 3 targets / coverage / manual mutation |
+| Benchmarks (native release) | glyph lookup 291 ns · shortcode 257 ns · count 111 ns · search("face") 214 µs · 26-tone family 7.67 µs |
+
+Details: [docs/TEST_REPORT.md](docs/TEST_REPORT.md) · [docs/GATE_REPORT.md](docs/GATE_REPORT.md) · [docs/known-gaps.md](docs/known-gaps.md)
 
 ## Getting started
 
@@ -23,7 +46,7 @@ moon add walkzzz/emoji.mbt
 
 Lookup by glyph — the returned `Emoji` carries full metadata:
 
-```moonbit nocheck
+```mbt check
 ///|
 test "lookup" {
   let rocket = @emoji.get("🚀").unwrap()
@@ -38,7 +61,7 @@ test "lookup" {
 
 Unqualified input resolves to the fully qualified version:
 
-```moonbit nocheck
+```mbt check
 ///|
 test "unqualified" {
   let chipmunk = @emoji.get("🐿").unwrap()
@@ -49,7 +72,7 @@ test "unqualified" {
 
 Skin tone families are laid out consecutively; iterate them or select one:
 
-```moonbit nocheck
+```mbt check
 ///|
 test "skin tones" {
   let raised_hands = @emoji.get("🙌🏼").unwrap()
@@ -64,7 +87,7 @@ test "skin tones" {
 
 Iterate all emojis in CLDR order, or a single group:
 
-```moonbit nocheck
+```mbt check
 ///|
 test "iteration" {
   let faces = @emoji.iter().take(5).collect()
@@ -80,7 +103,7 @@ test "iteration" {
 
 MoonBit value-add APIs — search, name lookup, reproducible random, version filter:
 
-```moonbit nocheck
+```mbt check
 ///|
 test "value add" {
   assert_eq(@emoji.get_by_name("rocket").unwrap().glyph, "🚀")
@@ -88,7 +111,10 @@ test "value add" {
   let seed = b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20"
   let r = @random.Rand::chacha8(seed~)
   let any = @emoji.random_with(r).unwrap()
-  assert_eq(any, @emoji.random_with(@random.Rand::chacha8(seed~)).unwrap())
+  assert_eq(
+    any.glyph,
+    @emoji.random_with(@random.Rand::chacha8(seed~)).unwrap().glyph,
+  )
   assert_eq(
     @emoji.iter_version_ge(@emoji.Version::new(18, 0)).count() > 0,
     true,
@@ -138,6 +164,23 @@ moon run cmd/main find rocket    # glyph / shortcode / name lookup
 moon run cmd/main show "🐿"      # full metadata (FE0F-tolerant)
 moon run cmd/main search grin    # name substring search
 ```
+
+## FAQ
+
+**Why does `get("🐿")` return `"🐿️"` (with VS16)?**
+The table stores fully-qualified sequences; unqualified / minimally-qualified input is normalized at generation time, so lookup always returns the fully-qualified emoji.
+
+**Why is `count()` 1923 while `emojis_glyphs` has 3963 records?**
+3963 includes every skin-tone variant record; `count()` / `iter()` expose the default-tone subset (1923) in CLDR order.
+
+**Which targets are supported?**
+native, js, wasm and wasm-gc share one pure-MoonBit implementation — no FFI, no per-target conditional compilation.
+
+**Why is `search` relatively slow (~214 µs)?**
+It is an O(n) case-insensitive substring scan over 1923 names. A name inverted index is a 0.3.0 candidate; see [docs/known-gaps.md](docs/known-gaps.md) GAP-4.
+
+**How do I add emoji or upgrade Unicode?**
+Update the upstream data, regenerate with `moon run data/gen.mbtx`, then run the full gate suite (`moon test`, coverage gate, mutation matrix). Never hand-edit `data/*.mbt`.
 
 ## Data provenance & licensing
 

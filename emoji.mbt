@@ -78,11 +78,7 @@ fn emoji_at(i : Int32) -> Emoji {
 /// Returns an iterator over all emojis, ordered by Unicode CLDR data,
 /// excluding non-default skin tones. (Upstream `iter()`)
 pub fn iter() -> Iter[Emoji] {
-  let arr : Array[Emoji] = []
-  for i in 0..<@data.default_idxs.length() {
-    arr.push(emoji_at(@data.default_idxs[i]))
-  }
-  arr.iter()
+  @data.default_idxs.iter().map(fn(i) { emoji_at(i) })
 }
 
 ///|

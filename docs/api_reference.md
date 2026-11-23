@@ -1,7 +1,8 @@
 # walkzzz/emoji.mbt API Reference
 
-> 0.1.0（未发布）· 上游对齐基准：Rust `emojis` 0.9.1（Unicode 18.0）
+> 0.2.0（工程增强批次；0.1.0 已于 2026-11-17 发布）· 上游对齐基准：Rust `emojis` 0.9.1（Unicode 18.0）
 > 标注 `moonbit` 的条目为 MoonBit 增值 API，非上游 API 面。
+> 形式化：`verify/` 包 5 goals proved（WSL + Z3），证明函数均被实现真实调用。
 
 ## 顶层函数
 
@@ -84,7 +85,7 @@
 
 ## `Version`
 
-`pub(all) struct Version { major : Int, minor : Int }`，derive `Compare` / `Eq` / `Debug`。
+`pub(all) struct Version { major : Int32, minor : Int32 }`，derive `Compare` / `Eq` / `Debug`。
 
 - `Version::new(major, minor) -> Version` — 构造（上游 `UnicodeVersion::new` / `EmojiVersion::new`）
 - 支持 `<` / `>=` 等比较运算（`Compare`）

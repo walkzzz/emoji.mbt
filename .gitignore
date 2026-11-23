@@ -5,4 +5,4 @@ target
 .mooncakes/
 .moonagent/
 data/upstream/
-pkg.generated.mbti
+.repos/

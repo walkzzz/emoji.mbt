@@ -2,6 +2,10 @@
 /// walkzzz/emoji.mbt CLI 入口：ls / search / find / show / count。
 /// Entry point of the emoji CLI: ls / search / find / show / count.
 /// Run with `moon run cmd/main <command> [args]`.
+///
+/// 渲染逻辑（`render_*`）与输出分离，便于白盒测试断言。
+/// Rendering (`render_*`) is separated from printing so white-box tests can
+/// assert on exact output.
 fn main {
   let all = @env.args()
   // argv[0] 是可执行文件路径，实际参数从 args[1] 开始
@@ -9,33 +13,44 @@ fn main {
   for i in 1..<all.length() {
     args.push(all[i])
   }
-  if args.length() == 0 {
-    print_usage()
-  } else {
-    match args[0] {
-      "ls" => cmd_ls(args)
-      "search" => cmd_search(args)
-      "find" => cmd_find(args)
-      "show" => cmd_show(args)
-      "count" => cmd_count()
-      _ => print_usage()
-    }
+  let body = render(args).trim(chars="\n")
+  if body.length() > 0 {
+    println(body)
   }
 }
 
 ///|
-fn print_usage() -> Unit {
-  println("walkzzz/emoji.mbt CLI")
-  println("usage: moon run cmd/main <command> [args]")
-  println("  ls [group]      list emojis (optionally of one group)")
-  println("  search <term>   search by name substring (case-insensitive)")
-  println("  find <query>    lookup by glyph / shortcode / name")
-  println("  show <glyph>    show emoji metadata")
-  println("  count           count emojis in total and per group")
+/// 根据 argv 渲染输出（纯函数，不写 stdout）。
+///
+/// Render output from argv (pure function, no stdout).
+fn render(args : Array[String]) -> String {
+  if args.length() == 0 {
+    return usage_text()
+  }
+  match args[0] {
+    "ls" => render_ls(args)
+    "search" => render_search(args)
+    "find" => render_find(args)
+    "show" => render_show(args)
+    "count" => render_count()
+    _ => usage_text()
+  }
 }
 
 ///|
-fn cmd_ls(args : Array[String]) -> Unit {
+fn usage_text() -> String {
+  "walkzzz/emoji.mbt CLI\n" +
+  "usage: moon run cmd/main <command> [args]\n" +
+  "  ls [group]      list emojis (optionally of one group)\n" +
+  "  search <term>   search by name substring (case-insensitive)\n" +
+  "  find <query>    lookup by glyph / shortcode / name\n" +
+  "  show <glyph>    show emoji metadata\n" +
+  "  count           count emojis in total and per group\n"
+}
+
+///|
+fn render_ls(args : Array[String]) -> String {
+  let sb = StringBuilder()
   if args.length() >= 2 {
     let name = args[1]
     let mut found = false
@@ -43,36 +58,37 @@ fn cmd_ls(args : Array[String]) -> Unit {
       if g.to_string() == name {
         found = true
         for e in g.emojis() {
-          println("\{e.glyph} \{e.name}")
+          sb <+ "\{e.glyph} \{e.name}\n"
         }
       }
     }
     if !found {
-      println("unknown group: \{name}")
+      sb <+ "unknown group: \{name}\n"
     }
   } else {
     for e in @emoji.iter() {
-      println("\{e.glyph} \{e.name}")
+      sb <+ "\{e.glyph} \{e.name}\n"
     }
   }
+  sb.to_string()
 }
 
 ///|
-fn cmd_search(args : Array[String]) -> Unit {
+fn render_search(args : Array[String]) -> String {
   if args.length() < 2 {
-    println("usage: search <term>")
-    return
+    return "usage: search <term>\n"
   }
+  let sb = StringBuilder()
   for e in @emoji.search(args[1]) {
-    println("\{e.glyph} \{e.name}")
+    sb <+ "\{e.glyph} \{e.name}\n"
   }
+  sb.to_string()
 }
 
 ///|
-fn cmd_find(args : Array[String]) -> Unit {
+fn render_find(args : Array[String]) -> String {
   if args.length() < 2 {
-    println("usage: find <query>")
-    return
+    return "usage: find <query>\n"
   }
   let q = args[1]
   let e = match @emoji.get(q) {
@@ -84,46 +100,49 @@ fn cmd_find(args : Array[String]) -> Unit {
       }
   }
   match e {
-    Some(e) => show_detail(e)
-    None => println("not found: \{q}")
+    Some(e) => render_detail(e)
+    None => "not found: \{q}\n"
   }
 }
 
 ///|
-fn cmd_show(args : Array[String]) -> Unit {
+fn render_show(args : Array[String]) -> String {
   if args.length() < 2 {
-    println("usage: show <glyph>")
-    return
+    return "usage: show <glyph>\n"
   }
   match @emoji.get(args[1]) {
-    Some(e) => show_detail(e)
-    None => println("not found: \{args[1]}")
+    Some(e) => render_detail(e)
+    None => "not found: \{args[1]}\n"
   }
 }
 
 ///|
-fn show_detail(e : @emoji.Emoji) -> Unit {
-  println("glyph: \{e.glyph}")
-  println("name: \{e.name}")
-  println("group: \{e.group.to_string()}")
+fn render_detail(e : @emoji.Emoji) -> String {
+  let sb = StringBuilder()
+  sb <+ "glyph: \{e.glyph}\n"
+  sb <+ "name: \{e.name}\n"
+  sb <+ "group: \{e.group.to_string()}\n"
   let ev = e.emoji_version
-  println("emoji_version: \{ev.major}.\{ev.minor}")
+  sb <+ "emoji_version: \{ev.major}.\{ev.minor}\n"
   let uv = e.unicode_version()
-  println("unicode_version: \{uv.major}.\{uv.minor}")
+  sb <+ "unicode_version: \{uv.major}.\{uv.minor}\n"
   match e.skin_tone() {
-    Some(t) => println("skin_tone: \{t.to_string()}")
-    None => println("skin_tone: n/a")
+    Some(t) => sb <+ "skin_tone: \{t.to_string()}\n"
+    None => sb <+ "skin_tone: n/a\n"
   }
   match e.shortcode() {
-    Some(s) => println("shortcode: \{s}")
-    None => println("shortcode: n/a")
+    Some(s) => sb <+ "shortcode: \{s}\n"
+    None => sb <+ "shortcode: n/a\n"
   }
+  sb.to_string()
 }
 
 ///|
-fn cmd_count() -> Unit {
-  println("total: \{@emoji.count()}")
+fn render_count() -> String {
+  let sb = StringBuilder()
+  sb <+ "total: \{@emoji.count()}\n"
   for g in @emoji.Group::iter() {
-    println("\{g.to_string()}: \{g.emojis().count()}")
+    sb <+ "\{g.to_string()}: \{g.emojis().count()}\n"
   }
+  sb.to_string()
 }

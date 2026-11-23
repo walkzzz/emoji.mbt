@@ -6,7 +6,7 @@ fn binary_search(pairs : Array[(String, Int32)], key : String) -> Int32? {
   let mut lo = 0
   let mut hi = pairs.length() - 1
   while lo <= hi {
-    let mid = (lo + hi) / 2
+    let mid = @verify.mid_point(lo, hi)
     let cmp = pairs[mid].0.compare(key)
     if cmp == 0 {
       return Some(pairs[mid].1)
