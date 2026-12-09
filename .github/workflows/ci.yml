@@ -225,7 +225,7 @@ jobs:
             docs/metrics.md
 
   mutation:
-    name: mutation 46 points (nightly / manual)
+    name: mutation 50 points (nightly / manual)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
