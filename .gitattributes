@@ -1,0 +1,3 @@
+# 行尾纪律：shell 脚本在 Windows 检出后仍是 LF，否则 git bash / sh 无法执行
+*.sh text eol=lf
+.githooks/* text eol=lf

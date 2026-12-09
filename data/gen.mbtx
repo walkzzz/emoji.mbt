@@ -126,6 +126,13 @@ fn tone_idx(name : String) -> Int {
 }
 
 ///|
+/// 去掉 VS16（U+FE0F）：把「限定 / 未限定」写法归一到同一骨架。
+/// Strip VS16 (U+FE0F) so qualified and minimally-qualified forms compare equal.
+fn strip_fe0f(s : String) -> String {
+  String::from_array(s.to_array().filter(fn(c) { c.to_int() != 0xFE0F }))
+}
+
+///|
 /// 解析 mod.rs 中一条 Emoji 记录行
 fn parse_emoji_row(line : String) -> (String, String, Int, Int, Int, Int, Int, Int, Array[String]) {
   let p1 = find_sub(line, "emoji: \"", 0)
@@ -311,7 +318,7 @@ fn emit_string_array_array(name : String, arr : Array[Array[String]], out : Stri
 fn emit_int_array(name : String, arr : Array[Int], out : StringBuilder) -> Unit {
   out.write_string("///|\npub let ")
   out.write_string(name)
-  out.write_string(" : Array[Int] = [")
+  out.write_string(" : Array[Int32] = [")
   let mut i = 0
   while i < arr.length() {
     out.write_string(arr[i].to_string())
@@ -327,7 +334,7 @@ fn emit_int_array(name : String, arr : Array[Int], out : StringBuilder) -> Unit 
 fn emit_pair_array(name : String, arr : Array[(Int, Int)], out : StringBuilder) -> Unit {
   out.write_string("///|\npub let ")
   out.write_string(name)
-  out.write_string(" : Array[(Int, Int)] = [\n")
+  out.write_string(" : Array[(Int32, Int32)] = [\n")
   let mut i = 0
   while i < arr.length() {
     out.write_string("  (")
@@ -344,7 +351,7 @@ fn emit_pair_array(name : String, arr : Array[(Int, Int)], out : StringBuilder) 
 fn emit_quad_array(name : String, arr : Array[(Int, Int, Int, Int)], out : StringBuilder) -> Unit {
   out.write_string("///|\npub let ")
   out.write_string(name)
-  out.write_string(" : Array[(Int, Int, Int, Int)] = [\n")
+  out.write_string(" : Array[(Int32, Int32, Int32, Int32)] = [\n")
   let mut i = 0
   while i < arr.length() {
     out.write_string("  (")
@@ -365,7 +372,7 @@ fn emit_quad_array(name : String, arr : Array[(Int, Int, Int, Int)], out : Strin
 fn emit_key_index(name : String, pairs : Array[(String, Int)], out : StringBuilder) -> Unit {
   out.write_string("///|\npub let ")
   out.write_string(name)
-  out.write_string(" : Array[(String, Int)] = [\n")
+  out.write_string(" : Array[(String, Int32)] = [\n")
   let mut i = 0
   while i < pairs.length() {
     out.write_string("  (\"")
@@ -455,6 +462,44 @@ async fn main raise {
     }
     i += 1
   }
+
+  // 3.5 修正上游最小限定键的错配（emoji 0.9.1 的已知数据缺陷）
+  //     上游 unicode.rs 中「同肤色双人 ❤ 序列」的最小限定键指向了相邻肤色记录，
+  //     例如 👨🏼‍❤‍👨🏼 → 2524（实际是 👨🏼‍❤️‍👨🏻），正确记录是 2516。
+  //     处理：键与目标骨架（去 VS16）不一致时，若存在唯一同骨架记录则以它为准；
+  //     否则保留上游键（如 "#️" 这类截断键，骨架在记录中不存在）。
+  //     Fix upstream's mis-mapped minimally-qualified keys by skeleton lookup.
+  let skel_to_idx : Map[String, Int] = Map([])
+  let skel_ambig : Map[String, Bool] = Map([])
+  i = 0
+  while i < n {
+    let s = strip_fe0f(glyphs[i])
+    if skel_to_idx.contains(s) {
+      skel_ambig[s] = true
+    } else {
+      skel_to_idx[s] = i
+    }
+    i += 1
+  }
+  let mut remapped = 0
+  let mut partial = 0
+  i = 0
+  while i < glyph_index.length() {
+    let (key, idx) = glyph_index[i]
+    let s = strip_fe0f(key)
+    if s != strip_fe0f(glyphs[idx]) {
+      if skel_to_idx.contains(s) && !skel_ambig.contains(s) {
+        glyph_index[i] = (key, skel_to_idx.get(s).unwrap())
+        remapped += 1
+      } else {
+        partial += 1
+      }
+    }
+    i += 1
+  }
+  println(
+    "glyph key remap: fixed=" + remapped.to_string() + " partial-kept=" + partial.to_string(),
+  )
 
   // 4. 版本映射表
   let ev_uv = parse_version_map(mod_src)

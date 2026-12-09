@@ -30,7 +30,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">😀</span>
         <span class="brand-name">emoji.mbt</span>
-        <span class="brand-ver">v0.3.0</span>
+        <span class="brand-ver">v0.3.1</span>
       </a>
       <nav class="nav" aria-label="主导航">
         <a href="#features">能力</a>
@@ -63,9 +63,9 @@
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>99 × 4 测试</li>
-          <li>核心覆盖 98%</li>
-          <li>变异 17 / 17</li>
+          <li>121 × 4 测试</li>
+          <li>核心覆盖 99.6%</li>
+          <li>变异 46 / 46</li>
           <li>1,923 emoji</li>
         </ul>
       </div>
@@ -122,10 +122,10 @@
           <span class="feature-no">09</span><h3>文本提取</h3><p>从任意文本按最长匹配提取 emoji；支持肤色、ZWJ 序列与旗帜。</p><code>extract</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">10</span><h3>99 × 4 测试</h3><p>黑盒 / 白盒 / 属性 / CLI / doctest，四目标同测试集。</p><code>test</code>
+          <span class="feature-no">10</span><h3>121 × 4 测试</h3><p>黑盒 / 白盒 / 属性 / CLI / doctest，四目标同测试集。</p><code>test</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">11</span><h3>17 / 17 变异</h3><p>变异矩阵全 KILLED，是回归红线。</p><code>mutation</code>
+          <span class="feature-no">11</span><h3>46 / 46 变异</h3><p>变异矩阵全 KILLED，是回归红线。</p><code>mutation</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/emoji.mbt/blob/main/README.md" target="_blank" rel="noreferrer">
           <span class="feature-no">12</span><h3>5 goals proved</h3><p><code>moon prove</code> + Z3：中点、肤色可选、家庭偏移、版本下界。</p><code>prove</code>
@@ -219,7 +219,7 @@
         <div class="start-col">
           <div class="code">
             <div class="code-head"><span>安装</span><button type="button" class="copy" data-copy-target="cmd-install">复制</button></div>
-            <pre id="cmd-install"><code>moon add walkzzz/emoji.mbt@0.3.0</code></pre>
+            <pre id="cmd-install"><code>moon add walkzzz/emoji.mbt@0.3.1</code></pre>
           </div>
           <div class="code">
             <div class="code-head"><span>工程门禁</span><button type="button" class="copy" data-copy-target="cmd-gates">复制</button></div>
@@ -300,9 +300,9 @@ let one = @emoji.random()</code></pre>
         <p class="lede">四目标严格模式零警告；覆盖率、变异与形式化证明均有硬门槛。</p>
       </div>
       <div class="stat-grid">
-        <div class="stat"><strong>99</strong><span>测试（× 4 目标）</span></div>
-        <div class="stat"><strong>98%</strong><span>核心覆盖率（96% 库）</span></div>
-        <div class="stat"><strong>17 / 17</strong><span>变异点 KILLED</span></div>
+        <div class="stat"><strong>121</strong><span>测试（× 4 目标）</span></div>
+        <div class="stat"><strong>99.6%</strong><span>核心覆盖率（97.1% 库）</span></div>
+        <div class="stat"><strong>46 / 46</strong><span>变异点 KILLED</span></div>
         <div class="stat"><strong>5</strong><span>goals proved</span></div>
         <div class="stat"><strong>1,923</strong><span>默认肤色 emoji</span></div>
         <div class="stat"><strong>3,963</strong><span>含肤色记录</span></div>
@@ -342,7 +342,7 @@ let one = @emoji.random()</code></pre>
         <li><span class="step-no">1</span><p><code>playground/</code> 是根模块的 <code>foreign_library</code> 包，导出搜索、查询、肤色、随机与版本/计数。</p></li>
         <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 生成一份 JS；结果以 <code>glyph \t 短码 \t 名称 \t 版本</code> 文本返回。</p></li>
         <li><span class="step-no">3</span><p>页面解析文本并渲染；所有查询都在本地完成，不请求后端。</p></li>
-        <li><span class="step-no">4</span><p>CI 在四目标跑 99 测试；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
+        <li><span class="step-no">4</span><p>CI 在四目标跑 121 测试；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
       </ol>
     </section>
   </main>

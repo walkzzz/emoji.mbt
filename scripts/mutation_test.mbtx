@@ -1,16 +1,19 @@
 ---
 import {
+  "moonbitlang/core/env",
   "moonbitlang/async",
   "moonbitlang/async/fs" @fs,
   "moonbitlang/async/process" @proc,
 }
 ---
 
-// emoji.mbt 变异测试（运行：moon run scripts/mutation_test.mbtx）
+// emoji.mbt 变异矩阵（运行：moon run scripts/mutation_test.mbtx）
 // 对每个变异：生成变异源文件 → moon test → 判定 KILLED/SURVIVED → 恢复 → 汇总
-// Mutation testing for emoji.mbt: mutate a source line, run the full test
+// 0.3.1 起：45 个变异点（覆盖查询/元数据/肤色/分组/增值/索引/提取/CLI/形式化谓词），
+// 每个 old_sub 必须恰好出现一次，否则判 ERROR（防止「变异没打上」被记成击杀）。
+// Mutation testing for emoji.mbt: mutate one unique source line, run the full
 // suite, classify KILLED/SURVIVED, restore, then print the summary.
-// 回归红线 / Regression red line: killed = total（击杀率 100%）。
+// Red line: killed == total, errors == 0.
 
 ///|
 struct Mutation {
@@ -23,6 +26,7 @@ struct Mutation {
 
 ///|
 let mutations : Array[Mutation] = [
+  // ---- query.mbt：二分检索 ----
   {
     id: "M01",
     file: "query.mbt",
@@ -46,108 +50,320 @@ let mutations : Array[Mutation] = [
   },
   {
     id: "M04",
+    file: "query.mbt",
+    old_sub: "let mut hi = pairs.length() - 1",
+    new_sub: "let mut hi = pairs.length()",
+    desc: "binary search initial hi off by one",
+  },
+  {
+    id: "M05",
+    file: "query.mbt",
+    old_sub: "hi = mid - 1",
+    new_sub: "hi = mid - 2",
+    desc: "binary search upper bound shrinks by two",
+  },
+  {
+    id: "M06",
+    file: "query.mbt",
+    old_sub: "return Some(pairs[mid].1)",
+    new_sub: "return Some(pairs[0].1)",
+    desc: "binary search returns first record on hit",
+  },
+  {
+    id: "M07",
+    file: "query.mbt",
+    old_sub: "if cmp == 0 {",
+    new_sub: "if cmp != 0 {",
+    desc: "binary search equality test inverted",
+  },
+  // ---- emoji.mbt：记录视图与版本 ----
+  {
+    id: "M08",
     file: "emoji.mbt",
     old_sub: "if emj == ev.major && emn == ev.minor {",
     new_sub: "if emj == ev.major {",
     desc: "emoji→unicode version mapping loosened",
   },
   {
-    id: "M05",
+    id: "M09",
+    file: "emoji.mbt",
+    old_sub: "if emj == ev.major && emn == ev.minor {",
+    new_sub: "if emj == ev.major || emn == ev.minor {",
+    desc: "emoji→unicode version conjunction weakened",
+  },
+  {
+    id: "M10",
+    file: "emoji.mbt",
+    old_sub: "return { major: uvj, minor: uvn, }",
+    new_sub: "return { major: uvn, minor: uvj, }",
+    desc: "unicode version fields swapped",
+  },
+  {
+    id: "M11",
+    file: "emoji.mbt",
+    old_sub: "emoji_version: { major: mj, minor: mn, },",
+    new_sub: "emoji_version: { major: mn, minor: mj, },",
+    desc: "emoji version fields swapped",
+  },
+  {
+    id: "M12",
+    file: "emoji.mbt",
+    old_sub: "group: group_from_idx(@data.emojis_groups[i]),",
+    new_sub: "group: group_from_idx(0),",
+    desc: "all emojis reported in group 0",
+  },
+  {
+    id: "M13",
+    file: "emoji.mbt",
+    old_sub: "glyph: @data.emojis_glyphs[i],",
+    new_sub: "glyph: @data.emojis_names[i],",
+    desc: "glyph field reads names column",
+  },
+  {
+    id: "M14",
+    file: "emoji.mbt",
+    old_sub: "@data.default_idxs.length()",
+    new_sub: "@data.default_idxs.length() - 1",
+    desc: "count off by one",
+  },
+  {
+    id: "M15",
+    file: "emoji.mbt",
+    old_sub: "@utf8.encode(self.glyph)",
+    new_sub: "@utf8.encode(\"\")",
+    desc: "utf8_bytes returns empty",
+  },
+  // ---- skin.mbt：肤色族 ----
+  {
+    id: "M16",
     file: "verify/core.mbt",
-    old_sub: "idx >= 0 && idx <= 25",
-    new_sub: "idx >= 0 && idx <= 26",
+    old_sub: "  idx >= 0 && idx <= 25",
+    new_sub: "  idx >= 0 && idx <= 26",
     desc: "skin tone selectable upper bound widened",
   },
   {
-    id: "M06",
+    id: "M17",
     file: "skin.mbt",
     old_sub: "if ti >= self.variant_n {",
     new_sub: "if ti > self.variant_n {",
     desc: "with_skin_tone family bound loosened",
   },
   {
-    id: "M07",
+    id: "M18",
+    file: "skin.mbt",
+    old_sub: "let n = self.variant_n",
+    new_sub: "let n = self.variant_n - 1",
+    desc: "skin_tones drops the last variant",
+  },
+  {
+    id: "M19",
     file: "skin.mbt",
     old_sub: "Some(self.shortcodes[0])",
     new_sub: "Some(self.shortcodes[self.shortcodes.length() - 1])",
     desc: "primary shortcode picks the last one",
   },
   {
-    id: "M08",
+    id: "M20",
+    file: "skin.mbt",
+    old_sub: "if self.shortcodes.length() == 0 {",
+    new_sub: "if self.shortcodes.length() < 0 {",
+    desc: "empty shortcode guard disabled",
+  },
+  {
+    id: "M21",
+    file: "skin.mbt",
+    old_sub: "0 => Default",
+    new_sub: "0 => Light",
+    desc: "tone index 0 mapped to Light",
+  },
+  {
+    id: "M22",
+    file: "skin.mbt",
+    old_sub: "Dark => 5",
+    new_sub: "Dark => 6",
+    desc: "Dark tone index shifted",
+  },
+  // ---- group.mbt ----
+  {
+    id: "M23",
     file: "group.mbt",
     old_sub: "_ => Flags",
     new_sub: "_ => Symbols",
     desc: "group index fallback mapped to Symbols",
   },
   {
-    id: "M09",
-    file: "emoji.mbt",
-    old_sub: "pub fn count() -> Int32 {\n  @data.default_idxs.length()",
-    new_sub: "pub fn count() -> Int32 {\n  @data.emojis_glyphs.length()",
-    desc: "count returns all records instead of default subset",
+    id: "M24",
+    file: "group.mbt",
+    old_sub: "iter().filter(fn(e) { e.group == self })",
+    new_sub: "iter().filter(fn(e) { e.group != self })",
+    desc: "group filter inverted",
   },
   {
-    id: "M10",
-    file: "search_index.mbt",
-    old_sub: "if !hash.contains(key) {",
-    new_sub: "if hash.contains(key) {",
-    desc: "name hash dedup inverted",
+    id: "M25",
+    file: "group.mbt",
+    old_sub: "7 => Symbols",
+    new_sub: "7 => Objects",
+    desc: "group index 7 remapped",
   },
+  // ---- extra.mbt ----
   {
-    id: "M11",
-    file: "search_index.mbt",
-    old_sub: "let t = term.to_lower()",
-    new_sub: "let t = term",
-    desc: "search case folding disabled",
-  },
-  {
-    id: "M12",
+    id: "M26",
     file: "extra.mbt",
     old_sub: "@verify.version_ge(uv.major, uv.minor, v.major, v.minor)",
     new_sub: "@verify.version_ge(v.major, v.minor, uv.major, uv.minor)",
     desc: "version filter operands swapped",
   },
   {
-    id: "M13",
-    file: "cmd/main/main.mbt",
-    old_sub: "\"count\" => render_count()",
-    new_sub: "\"count\" => render_ls(args)",
-    desc: "CLI count dispatch routed to ls",
+    id: "M27",
+    file: "extra.mbt",
+    old_sub: "if c == 0 {",
+    new_sub: "if c != 0 {",
+    desc: "empty-table guard inverted (always None)",
   },
   {
-    id: "M14",
+    id: "M28",
+    file: "extra.mbt",
+    old_sub: "r.int(limit=c)",
+    new_sub: "r.int(limit=c - 1)",
+    desc: "random upper bound shrunk",
+  },
+  // ---- search_index.mbt ----
+  {
+    id: "M29",
+    file: "search_index.mbt",
+    old_sub: "if !hash.contains(key) {",
+    new_sub: "if hash.contains(key) {",
+    desc: "name hash dedup inverted",
+  },
+  {
+    id: "M30",
+    file: "search_index.mbt",
+    old_sub: "let t = term.to_lower()",
+    new_sub: "let t = term",
+    desc: "search case folding disabled",
+  },
+  {
+    id: "M31",
+    file: "search_index.mbt",
+    old_sub: "if t.length() == 0 {",
+    new_sub: "if t.length() > 0 {",
+    desc: "empty-term fast path inverted",
+  },
+  {
+    id: "M32",
+    file: "search_index.mbt",
+    old_sub: "if names[idx].contains(t) {",
+    new_sub: "if names[i].contains(t) {",
+    desc: "search reads name by subset position instead of record index",
+  },
+  {
+    id: "M33",
+    file: "search_index.mbt",
+    old_sub: "result.push(emoji_at(idx))",
+    new_sub: "result.push(emoji_at(i))",
+    desc: "search returns record by subset position",
+  },
+  // ---- extract.mbt ----
+  {
+    id: "M34",
     file: "extract.mbt",
-    old_sub: "let mut len = if remaining < MAX_GLYPH_CHARS { remaining } else { MAX_GLYPH_CHARS }",
-    new_sub: "let mut len = 1",
-    desc: "extract longest-match window collapsed to 1",
+    old_sub: "const MAX_GLYPH_CHARS : Int32 = 16",
+    new_sub: "const MAX_GLYPH_CHARS : Int32 = 8",
+    desc: "extract window shortened to 8",
   },
   {
-    id: "M15",
+    id: "M35",
+    file: "extract.mbt",
+    old_sub: "String::from_array(chars[i:i + len])",
+    new_sub: "let mut len = if remaining > MAX_GLYPH_CHARS {",
+    desc: "extract window comparison inverted",
+  },
+  {
+    id: "M36",
+    file: "extract.mbt",
+    old_sub: "String::from_array(chars[i:i + len])",
+    new_sub: "String::from_array(chars[i:i + 1])",
+    desc: "extract candidate truncates to one char",
+  },
+  {
+    id: "M37",
+    file: "extract.mbt",
+    old_sub: "None => len -= 1",
+    new_sub: "None => len -= 2",
+    desc: "extract backtrack skips a length",
+  },
+  {
+    id: "M38",
     file: "extract.mbt",
     old_sub: "i += len",
     new_sub: "i += 1",
     desc: "extract advance ignores matched length",
   },
+  // ---- api_extra.mbt ----
   {
-    id: "M16",
+    id: "M39",
     file: "api_extra.mbt",
     old_sub: "counts[gi] = counts[gi] + 1",
     new_sub: "counts[gi] = counts[gi] + 2",
     desc: "group count double-counts each emoji",
   },
   {
-    id: "M17",
+    id: "M40",
     file: "api_extra.mbt",
     old_sub: "self.shortcodes.copy()",
     new_sub: "self.shortcodes",
     desc: "shortcodes returns internal array (no copy)",
   },
+  {
+    id: "M41",
+    file: "api_extra.mbt",
+    old_sub: "self.major.to_string() + \".\" + self.minor.to_string()",
+    new_sub: "self.minor.to_string() + \".\" + self.major.to_string()",
+    desc: "version string fields swapped",
+  },
+  {
+    id: "M42",
+    file: "api_extra.mbt",
+    old_sub: "if group_count_cache[0] < 0 {",
+    new_sub: "if group_count_cache[0] > 0 {",
+    desc: "group count cache never initialized",
+  },
+  {
+    id: "M43",
+    file: "api_extra.mbt",
+    old_sub: "counts[gi] = counts[gi] + 1",
+    new_sub: "counts[0] = counts[0] + 1",
+    desc: "all group counts accumulated into group 0",
+  },
+  // ---- verify/core.mbt ----
+  {
+    id: "M44",
+    file: "verify/core.mbt",
+    old_sub: "  major_a > major_b || (major_a == major_b && minor_a >= minor_b)",
+    new_sub: "  major_a > major_b || (major_a == major_b && minor_a > minor_b)",
+    desc: "version_ge drops equality on minor",
+  },
+  {
+    id: "M45",
+    file: "verify/core.mbt",
+    old_sub: "  base_idx < 0 || tone_idx == 0",
+    new_sub: "  base_idx < 0 && tone_idx == 0",
+    desc: "default subset predicate uses conjunction",
+  },
+  // ---- cmd/main ----
+  {
+    id: "M46",
+    file: "cmd/main/main.mbt",
+    old_sub: "\"count\" => render_count()",
+    new_sub: "\"count\" => render_ls(args)",
+    desc: "CLI count dispatch routed to ls",
+  },
 ]
 
 ///|
-fn replace_all(s : String, old : String, new : String) -> String {
+fn replace_once(s : String, old : String, new : String) -> String {
   let parts = s.split(old).collect()
-  if parts.length() == 1 {
+  if parts.length() < 2 {
     return s
   }
   let buf = StringBuilder()
@@ -161,11 +377,40 @@ fn replace_all(s : String, old : String, new : String) -> String {
 }
 
 ///|
-async fn run_tests() -> Int {
-  let (code, _out, _err) = @proc.collect_output("moon", ["test", "--target", "native"], cwd=".") catch {
+fn count_occurrences(s : String, needle : String) -> Int {
+  if needle == "" {
+    return 0
+  }
+  let parts = s.split(needle).collect()
+  parts.length() - 1
+}
+
+///|
+async fn run_tests() -> (Int, String) {
+  let (code, out, err) = @proc.collect_output(
+    "moon",
+    ["test", "--target", "native"],
+    cwd=".",
+  ) catch {
     _ => panic()
   }
-  code
+  let combined = out.text() + err.text()
+  let mut first = ""
+  for raw in combined.split("\n") {
+    let line = raw.to_owned()
+    if first == "" && line.contains("FAILED") {
+      first = line
+    }
+  }
+  if first == "" && code != 0 {
+    for raw2 in combined.split("\n") {
+      let line2 = raw2.to_owned()
+      if first == "" && line2.contains("Error:") {
+        first = line2
+      }
+    }
+  }
+  (code, first)
 }
 
 ///|
@@ -187,41 +432,54 @@ async fn main raise {
     let content = @fs.read_file(f).text() catch { _ => panic() }
     sources[f] = content
   }
+  let argv = @env.args()
+  let last = if argv.length() > 0 { argv[argv.length() - 1] } else { "" }
+  let only = if last.length() > 0 && last.length() <= 4 && last.contains("M") && !last.contains(".") { last } else { "" }
   let mut killed = 0
   let mut survived = 0
+  let mut errors = 0
   let results : Array[String] = []
   for m in mutations {
-    let original = sources.get(m.file).unwrap_or("")
-    let mutated = replace_all(original, m.old_sub, m.new_sub)
-    if mutated == original {
-      results.push("\{m.id}: NOT-APPLIED (pattern not found: \{m.old_sub})")
+    if only != "" && !m.id.contains(only) {
       continue
     }
+    let original = sources.get(m.file).unwrap_or("")
+    let hits = count_occurrences(original, m.old_sub)
+    if hits != 1 {
+      errors += 1
+      results.push(
+        "\{m.id}: ERROR (pattern occurrences=\{hits}, expect 1) — \{m.desc}",
+      )
+      continue
+    }
+    let mutated = replace_once(original, m.old_sub, m.new_sub)
     @fs.write_file(m.file, mutated)
-    let code = run_tests()
+    let (code, detail) = run_tests()
     if code == 0 {
       survived += 1
       results.push("\{m.id}: SURVIVED — \{m.desc}")
     } else {
       killed += 1
-      results.push("\{m.id}: KILLED — \{m.desc}")
+      results.push("\{m.id}: KILLED — \{m.desc} \{detail}")
     }
     @fs.write_file(m.file, original)
   }
-  let final_code = run_tests()
+  let (final_code, _) = run_tests()
   for r in results {
     println(r)
   }
   println("=== mutation summary ===")
-  println("killed=\{killed} survived=\{survived} total=\{mutations.length()}")
+  println(
+    "killed=\{killed} survived=\{survived} errors=\{errors} total=\{mutations.length()}",
+  )
   if final_code == 0 {
     println("baseline restored: tests green")
   } else {
     println("WARNING: baseline tests failing after restore — manual check needed")
     panic()
   }
-  if survived > 0 {
-    println("FAIL: survived mutations above zero")
+  if survived > 0 || errors > 0 {
+    println("FAIL: mutation matrix not clean")
     panic()
   }
 }

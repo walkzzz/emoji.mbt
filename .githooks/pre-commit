@@ -1,3 +1,28 @@
 #!/bin/sh
+# 提交前内环（对应 docs/test-strategy.md §5）：格式 → 四目标零警告 → 契约漂移 → 全量测试 → 缺陷台账
+# 跳过：SKIP_PRECOMMIT=1 git commit ...（仅在明确知情时使用）
+set -e
 
-moon check --deny-warn
+if [ "${SKIP_PRECOMMIT:-0}" = "1" ]; then
+  echo "pre-commit: skipped by SKIP_PRECOMMIT=1"
+  exit 0
+fi
+
+echo "pre-commit: moon fmt --check"
+moon fmt --check
+
+echo "pre-commit: moon check --deny-warn --target all"
+moon check --deny-warn --target all
+
+echo "pre-commit: .mbti drift"
+moon info >/dev/null
+if ! git diff --quiet -- '*.mbti'; then
+  echo "pre-commit: .mbti changed — review and stage the regenerated interface files"
+  exit 1
+fi
+
+echo "pre-commit: moon test --target native"
+moon test --target native
+
+echo "pre-commit: defect ledger"
+node scripts/check_ledger.mjs

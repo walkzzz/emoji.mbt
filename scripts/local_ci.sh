@@ -9,6 +9,10 @@ cd "$(dirname "$0")/.." || exit 1   # 仓根（模块根）
 step() { echo ""; echo "=== $1 ==="; }
 run()  { echo "> $*"; "$@" || { echo "FAILED: $*"; FAIL=1; }; }
 
+step "fmt：moon fmt --check"
+run moon fmt --check
+run moon fmt --check scripts/coverage_gate.mbtx scripts/mutation_test.mbtx
+
 step "check --deny-warn --target all"
 run moon check --deny-warn --target all
 
@@ -19,10 +23,13 @@ done
 
 step "contract：mbti 漂移检查"
 moon info >/dev/null 2>&1
-git diff --exit-code --stat || { echo "FAILED: mbti drift（运行 moon info 并提交）"; FAIL=1; }
+git diff --exit-code -- '*.mbti' || { echo "FAILED: mbti drift（运行 moon info 并提交）"; FAIL=1; }
 
-step "coverage：门槛（核心 >= 95%，总体 >= 90%）"
-run moon run scripts/coverage_gate.mbtx
+step "metrics：状态向量 + 覆盖率 + 变更覆盖 + Flaky 门禁"
+run node scripts/metrics.mjs --check --repeat 2 --base HEAD
+
+step "ledger：缺陷台账闭环"
+run node scripts/check_ledger.mjs
 
 step "prove：moon prove（WSL 通道——Windows 本地有 \\\\? mkdir bug）"
 WSL_DIR="${WSL_DIR:-/mnt/e/AA_WP/forMoonHankson/emoji.mbt}"

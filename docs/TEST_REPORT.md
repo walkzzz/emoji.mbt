@@ -1,120 +1,187 @@
-# walkzzz/emoji.mbt 测试报告（CRAP / 变异 / 基准 / 形式化 / 多手段）
+# walkzzz/emoji.mbt 测试报告（CRAP / 变异 / 基准 / 形式化 / 四层测试系统）
 
-> 日期：2026-11-23 · 负责人：walkzzz · 范围：walkzzz/emoji.mbt 0.3.0
-> 工具：`moon check --deny-warn --target all` / `moon test` / `moon coverage` / `moon bench` / `moon prove`（WSL + Z3）/ `scripts/*.mbtx`
+> 日期：2026-12-09 · 负责人：walkzzz · 范围：walkzzz/emoji.mbt **0.3.1**
+> 工具：`moon fmt --check` / `moon check --deny-warn --target all` / `moon test`（四目标）/ `moon coverage` / `moon bench` / `moon prove`（WSL + Z3）/ `scripts/*.mbtx` / `scripts/*.mjs`
+> 方法论：《测试系统理论》四层（L1 规范 / L2 观测 / L3 门禁 / L4 反馈）+ 双环耦合，落地口径见 `docs/test-strategy.md`。
+
+## 0. 摘要（本轮实测）
+
+| 状态量 | 值 | 门槛 | 结论 |
+| --- | --- | --- | --- |
+| p 通过率（native） | **121/121** | 100% | PASS |
+| p（js / wasm / wasm-gc） | **121/121** × 3 | 100% | PASS |
+| 核心覆盖率 | **267/268 = 99.6%** | ≥95% | PASS |
+| 库覆盖率（含 CLI） | **332/342 = 97.1%** | ≥90% | PASS |
+| cΔ 变更覆盖率（0.3.0 变更基线 `HEAD~1`） | **66/66 = 100%** | ≥80% | PASS |
+| f 抖动率 | **0 / 2 次重复** | 0 | PASS |
+| tfb 内环反馈时延 | **467–768 ms**（热缓存 native，含覆盖率采集；3 次取最小） | 秒级 | PASS |
+| 变异击杀 | **46/46 = 100%** | 100% | PASS |
+| 形式化 | **5 goals proved / 1 package** | 全绿 | PASS |
+| 缺陷台账 | D-01/D-02/D-04 fixed，D-03 open（已披露） | 闭环 | PASS |
+
+复现：`node scripts/metrics.mjs --repeat 2 --base HEAD~1`（输出 `docs/metrics.json` / `docs/metrics.md`）。
 
 ## 1. 测试矩阵总览
 
-| 手段 | 文件 | 用例数 | 状态 |
-| --- | --- | --- | --- |
-| 黑盒契约（查询/分组/肤色/增值 API/getter/索引/extract） | `emoji_test.mbt` + `api_extra_test.mbt` + `search_index_test.mbt` + `extract_test.mbt` | 48 | ✅ |
-| 白盒边界 + 数据不变量 + 预计算/哈希一致性 | `emoji_wbtest.mbt` + `search_index_wbtest.mbt` | 24 | ✅ |
-| 属性测试（quickcheck，seed 2026-2034） | `emoji_prop_wbtest.mbt` | 9 | ✅ |
-| CLI 渲染白盒 | `cmd/main/cli_wbtest.mbt` | 13 | ✅ |
-| README 可执行 doctest（`mbt check`） | `README.mbt.md` | 5 | ✅ |
-| **合计（`moon test` 计数）** | | **99** | **99/99 全绿** |
+| 层 | 手段 | 文件 | 用例数 | 状态 |
+| --- | --- | --- | --- | --- |
+| 黑盒契约 | 查询/分组/肤色/增值 API/getter/索引/extract | `emoji_test.mbt`(33) + `api_extra_test.mbt`(6) + `search_index_test.mbt`(6) + `extract_test.mbt`(6) | **51** | ✅ |
+| 白盒不变量 | 数据表结构/索引有序性/私有函数 | `emoji_wbtest.mbt`(19) + `search_index_wbtest.mbt`(5) | **24** | ✅ |
+| 全量 oracle | 全表穷举 + 跨记录一致性 | `oracle_wbtest.mbt` | **19** | ✅ |
+| 属性测试 | quickcheck（seed 2026-2034） | `emoji_prop_wbtest.mbt` | **9** | ✅ |
+| CLI 渲染白盒 | `render_*` 逐命令 | `cmd/main/cli_wbtest.mbt` | **13** | ✅ |
+| 可执行 doctest | README 示例（`mbt check`） | `README.mbt.md` | **5** | ✅ |
+| **合计** | | | **121** | **121/121** |
 
 补充：
 
-- `emoji_bench_test.mbt` 基准 11 项（不计入 Total，见 §4）。
-- 四目标实测：**native 99/99、js 99/99、wasm 99/99、wasm-gc 99/99**；`moon check --deny-warn --target all` 零警告。
-- 可执行不变量：`verify.in_default_subset` 被白盒数据不变量直接调用；`mid_point` / `tone_selectable` / `family_offset` / `version_ge` 被实现真实调用。
+- `emoji_bench_test.mbt`：11 项基准（不计入 Total，见 §4）。
+- 四目标：native / js / wasm / wasm-gc 各 **121/121**；`moon check --deny-warn --target all` 零警告；`moon fmt --check` 干净。
+- 全量 oracle 覆盖的规模：5,399 个 glyph 索引键、1,913 个短码、3,963 条记录（单条与混排提取）、332 个肤色族 × 26 序号、1,923 条默认子集名称、9 个分组计数、12 个版本阈值、9 条版本映射。
+- 新增（0.3.1）：`regression D-01`（24 条错配的显式对照）、随机 API 全范围可达性（6 万次抽样断言末位默认记录可达，用于击杀 `limit=c-1`）、`D-03` 入口差异锁定。
 
 ## 2. 覆盖率与 CRAP
 
-覆盖率采集：`moon test --target native --enable-coverage` + `moon coverage report -f full_summary`。
+采集：`moon test --target native --enable-coverage` + `moon coverage report`（`scripts/metrics.mjs` 自动分桶）。
 
 | 范围 | 覆盖 / 总行 | 覆盖率 | 门槛 |
 | --- | --- | --- | --- |
-| 核心包（根包 + `verify`，排除 CLI / 生成表 / 示例 / playground） | **265 / 268** | **98%** | ≥ 95% ✅ |
-| 总体（根包 + verify + `cmd/main`，排除生成表 / 示例 / playground） | **330 / 342** | **96%** | ≥ 90% ✅ |
+| 核心（根包 + `verify`，排除 CLI / 生成表 / 示例 / playground） | **267 / 268** | **99.6%** | ≥95% ✅ |
+| 库（核心 + `cmd/main`） | **332 / 342** | **97.1%** | ≥90% ✅ |
 
-新增代码覆盖（0.3.0）：`search_index.mbt` 30/30、`extract.mbt` 26/26、`api_extra.mbt` 26/26。
+逐文件（0.3.1 实测）：
 
-未覆盖行分布（12 行）：
-
-- `extra.mbt`（3 行）：`random()` 的系统随机源创建（测试走 `random_with` 可控种子）与空集防御分支（数据恒为 1,923 条，运行期不可达）。
-- `cmd/main/main.mbt`（9 行）：`main` 入口（argv 读取与 stdout 输出）；全部渲染逻辑由 13 项 CLI 白盒测试覆盖。
-- `examples/tour`（24 行）与 `playground`（63 行）：演示代码，不参与覆盖率门槛。
-
-**CRAP 公式**：`CRAP = comp² × (1 − cov)³ + comp`；核心包 cov = 98% → (1−cov)³ ≈ 0.000008。
-
-| 函数（控制流） | comp | CRAP | 风险 |
-| --- | --- | --- | --- |
-| `binary_search`（二分 + 三分支比较） | 4 | ≈ 4.0 | 低 |
-| `unicode_version`（映射线性查找） | 4 | ≈ 4.0 | 低 |
-| `search`（预计算线性 + 条件） | 3 | ≈ 3.0 | 低 |
-| `get_by_name`（哈希 + Option） | 2 | ≈ 2.0 | 低 |
-| `extract`（窗口递减 + 索引查找） | 3 | ≈ 3.0 | 低 |
-| `skin_tones` / `with_skin_tone`（边界 + 族展开） | 3 | ≈ 3.0 | 低 |
-
-**结论**：控制流函数 CRAP 全部 < 10；高分支计数的 `match` 为纯数据映射，不含判断逻辑。
-
-## 3. 变异测试（`scripts/mutation_test.mbtx`）
-
-| ID | 变异 | 结果 |
+| 文件 | 覆盖/总 | 说明 |
 | --- | --- | --- |
-| M01 | 二分比较操作数对调 | **KILLED** |
-| M02 | 二分上界 `lo <= hi` → `lo < hi` | **KILLED** |
-| M03 | 二分下界 `mid + 1` → `mid + 2` | **KILLED** |
-| M04 | emoji→Unicode 版本映射只比较 major | **KILLED** |
-| M05 | 肤色可选域上界 25 → 26 | **KILLED** |
-| M06 | `with_skin_tone` 族边界 `>=` → `>` | **KILLED** |
-| M07 | 主短码取首 → 取尾 | **KILLED** |
-| M08 | 分组回落 `Flags` → `Symbols` | **KILLED** |
-| M09 | `count()` 返回全量记录而非默认子集 | **KILLED** |
-| M10 | 名称哈希去重取反 | **KILLED** |
-| M11 | 搜索大小写折叠失效 | **KILLED** |
-| M12 | 版本过滤操作数对调 | **KILLED** |
-| M13 | CLI `count` 分发到 `ls` | **KILLED** |
-| M14 | extract 最长匹配窗口坍缩为 1 | **KILLED** |
-| M15 | extract 前进忽略匹配长度 | **KILLED** |
-| M16 | 分组计数每条 +2 | **KILLED** |
-| M17 | shortcodes 返回内部数组（不复制） | **KILLED** |
+| `skin.mbt` | 103/103 | 肤色枚举与族展开 |
+| `search_index.mbt` | 30/30 | 预计算名称 + 名称哈希 |
+| `group.mbt` | 27/27 | 分组映射与过滤 |
+| `extract.mbt` | 26/26 | 最长匹配提取 |
+| `api_extra.mbt` | 26/26 | getter / 分组计数 |
+| `query.mbt` | 18/18 | 二分检索 |
+| `emoji.mbt` | 15/15 | 门面 / 迭代 |
+| `extra.mbt` | **17/18** | 未覆盖 1 行：`random()` 系统随机源分支（测试走 `random_with(seeded)`）；空集防御分支因数据恒为 1,923 条不可达 |
+| `verify/core.mbt` | 5/5 | 形式化谓词被真实调用 |
+| `cmd/main/main.mbt` | **65/74** | 未覆盖 9 行：`main` 入口 argv/stdout；`render_*` 已被 13 项白盒覆盖 |
 
-**结果：killed=17 / survived=0（击杀率 100%），基线恢复后 99/99 绿。**
+未计入门槛：`data/*.mbt`（生成表，0 可执行行）、`examples/tour`(0/24)、`playground`(0/91) —— 豁免理由见 `docs/test-strategy.md` §3.3。
 
-## 4. 基准测试（`moon bench` 实测，`emoji_bench_test.mbt`）
+**CRAP**：`CRAP = comp² × (1 − cov)³ + comp`；核心 cov = 99.6% → (1−cov)³ ≈ 6×10⁻⁸。
+`binary_search`(comp 4)、`unicode_version`(4)、`search`(3)、`extract`(3)、`get_by_name`(2)、`skin_tones`/`with_skin_tone`(3) 的 CRAP 全部 ≈ comp（< 5），无高风险函数。
 
-native release，10 × 100000 runs（长迭代项按采样）：
+## 3. 变异测试（`scripts/mutation_test.mbtx`，46 点）
 
-| 基准 | 实测（mean ± σ） | 量级 |
-| --- | --- | --- |
-| `get_glyph_hit` | **340.77 ns ± 26.94 ns** | 亚微秒 |
-| `get_glyph_miss` | **196.25 ns ± 5.61 ns** | 亚微秒 |
-| `get_by_shortcode` | **251.67 ns ± 11.42 ns** | 亚微秒 |
-| `get_by_name_hash` | **190.38 ns ± 15.91 ns** | 亚微秒 |
-| `iter_take_100` | **18.80 µs ± 6.28 µs** | 百项微秒级 |
-| `count` | **93.61 ns ± 19.40 ns** | 亚微秒 |
-| `search_face` | **130.38 µs ± 8.66 µs** | 亚毫秒 |
-| `extract_mixed` | **69.26 µs ± 5.73 µs** | 微秒级 |
-| `group_count` | **94.28 ns ± 29.39 ns** | 亚微秒 |
-| `skin_family_6` | **2.06 µs ± 164.54 ns** | 微秒 |
-| `skin_family_26` | **6.95 µs ± 807.17 ns** | 微秒 |
+机制：每个变异点要求 `old_sub` 在目标文件中**恰好出现 1 次**（否则 ERROR，防止静默失配）；注入 → 跑全量 native 测试 → 捕获首个 `FAILED` 行 → `git checkout` 复原；`survived > 0 || errors > 0` 即失败退出。支持 `-- Mxx` 单点复跑。
 
-**结论**：glyph/名称/短码/计数均亚微秒；`search` 预计算后 130 µs；`extract` 69 µs / 4 个 emoji；
-`Group::count` 预计算后 94 ns。边界见 `known-gaps.md` GAP-4/GAP-5/GAP-6。
+| ID | 文件 | 领域 | 变异 | 结果 |
+| --- | --- | --- | --- | --- |
+| M01 | `query.mbt` | 二分检索 | binary search comparison reversed | **KILLED** |
+| M02 | `query.mbt` | 二分检索 | binary search upper boundary loosened | **KILLED** |
+| M03 | `query.mbt` | 二分检索 | binary search lower bound skips a slot | **KILLED** |
+| M04 | `query.mbt` | 二分检索 | binary search initial hi off by one | **KILLED** |
+| M05 | `query.mbt` | 二分检索 | binary search upper bound shrinks by two | **KILLED** |
+| M06 | `query.mbt` | 二分检索 | binary search returns first record on hit | **KILLED** |
+| M07 | `query.mbt` | 二分检索 | binary search equality test inverted | **KILLED** |
+| M08 | `emoji.mbt` | 门面/版本 | emoji→unicode version mapping loosened | **KILLED** |
+| M09 | `emoji.mbt` | 门面/版本 | emoji→unicode version conjunction weakened | **KILLED** |
+| M10 | `emoji.mbt` | 门面/版本 | unicode version fields swapped | **KILLED** |
+| M11 | `emoji.mbt` | 门面/版本 | emoji version fields swapped | **KILLED** |
+| M12 | `emoji.mbt` | 门面/版本 | all emojis reported in group 0 | **KILLED** |
+| M13 | `emoji.mbt` | 门面/版本 | glyph field reads names column | **KILLED** |
+| M14 | `emoji.mbt` | 门面/版本 | count off by one | **KILLED** |
+| M15 | `emoji.mbt` | 门面/版本 | utf8_bytes returns empty | **KILLED** |
+| M16 | `verify/core.mbt` | 形式化谓词 | skin tone selectable upper bound widened | **KILLED** |
+| M17 | `skin.mbt` | 肤色 | with_skin_tone family bound loosened | **KILLED** |
+| M18 | `skin.mbt` | 肤色 | skin_tones drops the last variant | **KILLED** |
+| M19 | `skin.mbt` | 肤色 | primary shortcode picks the last one | **KILLED** |
+| M20 | `skin.mbt` | 肤色 | empty shortcode guard disabled | **KILLED** |
+| M21 | `skin.mbt` | 肤色 | tone index 0 mapped to Light | **KILLED** |
+| M22 | `skin.mbt` | 肤色 | Dark tone index shifted | **KILLED** |
+| M23 | `group.mbt` | 分组 | group index fallback mapped to Symbols | **KILLED** |
+| M24 | `group.mbt` | 分组 | group filter inverted | **KILLED** |
+| M25 | `group.mbt` | 分组 | group index 7 remapped | **KILLED** |
+| M26 | `extra.mbt` | 增值 API | version filter operands swapped | **KILLED** |
+| M27 | `extra.mbt` | 增值 API | empty-table guard inverted (always None) | **KILLED** |
+| M28 | `extra.mbt` | 增值 API | random upper bound shrunk | **KILLED** |
+| M29 | `search_index.mbt` | 搜索/名称索引 | name hash dedup inverted | **KILLED** |
+| M30 | `search_index.mbt` | 搜索/名称索引 | search case folding disabled | **KILLED** |
+| M31 | `search_index.mbt` | 搜索/名称索引 | empty-term fast path inverted | **KILLED** |
+| M32 | `search_index.mbt` | 搜索/名称索引 | search reads name by subset position instead of record index | **KILLED** |
+| M33 | `search_index.mbt` | 搜索/名称索引 | search returns record by subset position | **KILLED** |
+| M34 | `extract.mbt` | 文本提取 | extract window shortened to 8 | **KILLED** |
+| M35 | `extract.mbt` | 文本提取 | extract window comparison inverted | **KILLED** |
+| M36 | `extract.mbt` | 文本提取 | extract candidate truncates to one char | **KILLED** |
+| M37 | `extract.mbt` | 文本提取 | extract backtrack skips a length | **KILLED** |
+| M38 | `extract.mbt` | 文本提取 | extract advance ignores matched length | **KILLED** |
+| M39 | `api_extra.mbt` | getter/计数 | group count double-counts each emoji | **KILLED** |
+| M40 | `api_extra.mbt` | getter/计数 | shortcodes returns internal array (no copy) | **KILLED** |
+| M41 | `api_extra.mbt` | getter/计数 | version string fields swapped | **KILLED** |
+| M42 | `api_extra.mbt` | getter/计数 | group count cache never initialized | **KILLED** |
+| M43 | `api_extra.mbt` | getter/计数 | all group counts accumulated into group 0 | **KILLED** |
+| M44 | `verify/core.mbt` | 形式化谓词 | version_ge drops equality on minor | **KILLED** |
+| M45 | `verify/core.mbt` | 形式化谓词 | default subset predicate uses conjunction | **KILLED** |
+| M46 | `cmd/main/main.mbt` | CLI | CLI count dispatch routed to ls | **KILLED** |
 
-## 5. 形式化验证（`moon prove`，WSL Ubuntu + Z3 4.8.12）
+汇总：`killed=46 survived=0 errors=0 total=46`，`baseline restored: tests green`。
 
-| 项 | 结果 |
+> 本轮修掉了 4 个"看似存活"的变异点：M27/M28（`extra.mbt` 空集守卫与随机上界）与 M32/M33（`search_index.mbt` 用子集位置代替记录下标）。前两者暴露的是断言缺口——原测试只验证"落在默认子集"，不验证"全范围可达"，互补测试后 M28 被确定性击杀；后两者本质是等价变异（`idx == default_idxs[i]`），已替换为真实错误（`names[i]` / `emoji_at(i)`）。
+
+## 4. 性能基准（native release，`moon bench`，0.3.1 未改实现）
+
+| 项 | 值 |
 | --- | --- |
-| 运行环境 | WSL Ubuntu + moon 0.1.20261117 + **Z3 4.8.12** |
-| 证明目标 | **5 goals proved / 1 of 1 packages** |
-| `mid_point` | `lo >= 0 ∧ lo <= hi ⊢ lo <= res <= hi`（二分中点安全 + Int32 溢出防护） |
-| `tone_selectable` | `res == (idx >= 0 ∧ idx <= 25)`（肤色可选域） |
-| `family_offset` | `base >= 0 ∧ 0 <= ti < n ⊢ base <= res < base + n`（族内偏移） |
-| `version_ge` | 版本过滤字典序 |
-| `in_default_subset` | 默认肤色子集谓词 |
-| 方法 | 「已证明 = 已使用」：5 个证明函数全部接入主包实现或数据不变量 |
+| `get(glyph)` | 340 ns |
+| `get_by_name` | 190 ns |
+| `shortcode()` | 252 ns |
+| `search("face")` | 130 µs |
+| `extract`（4 emoji） | 69 µs |
+| `Group::count` | 94 ns |
+| `with_skin_tone`（6 族 / 26 族） | 2.06 µs / 6.95 µs |
 
-Windows 本地 `moon prove` 存在工具链 `\\?` mkdir 平台 bug（GAP-1），WSL 为稳定 prove 通道；CI prove job 走 ubuntu runner。
+回归口径：0.3.1 只改数据索引与测试，热路径代码未动；`iter()` 100 项 18.8 µs 不变。详见 `docs/performance.md`。
 
-## 6. 结论
+## 5. 形式化（`moon prove`）
 
-- **99/99 测试全绿**（native；黑盒/白盒/属性/CLI/doctest 五层）；js / wasm / wasm-gc 同测试集全绿；四目标 `moon check --deny-warn` 零警告。
-- **覆盖率 98% 核心 / 96% 库**，门槛脚本硬门禁（`scripts/coverage_gate.mbtx`）。
-- **变异击杀率 100%（17/17）**；控制流函数 CRAP < 10。
-- **形式化 5 goals proved**（WSL + Z3 4.8.12），证明函数全部被真实调用。
-- **基准**：名称哈希 190 ns、search 130 µs、extract 69 µs、分组计数 94 ns。
-- 质量门禁复评见 `docs/GATE_REPORT.md`；立项自评见 `docs/assessment.md`。
+WSL Ubuntu + Z3 4.8.12：**5 goals proved / 1 package**（`mid_point` / `tone_selectable` / `family_offset` / `version_ge` / `in_default_subset`）。Windows 本地受 moon 工具链 `\\?` mkdir bug 影响（GAP-1），固定走 WSL 通道；CI 用 ubuntu runner。
+
+## 6. 四层测试系统（落地状态）
+
+| 层 | 内容 | 落点 | 状态 |
+| --- | --- | --- | --- |
+| L1 规范 | 测试分层、命名、D-xx 回归义务、豁免表 | `docs/test-strategy.md` §3 | ✅ |
+| L2 观测 | 状态向量 S(t)=(p, cΔ, d, e, τ, tfb, f) 自动采集 | `scripts/metrics.mjs` → `docs/metrics.json` | ✅ |
+| L3 门禁 | 通过率 / 核心 / 库 / 变更覆盖 / Flaky / 变异 / 台账 | CI 7 个 job + `pre-commit` + `release` | ✅ |
+| L4 反馈 | 缺陷台账 ↔ 回归证据双向校验、夜间变异、阈值调参 | `scripts/check_ledger.mjs`、`ci.yml` schedule | ✅ |
+
+双环：内环（fmt → check → 测试 → 覆盖率 → 台账）约 **0.5 s**（热缓存）；外环（46 点变异）为分钟级，只在夜间/手动/发版前跑。内环显著快于外环，符合 L1 反馈延迟定律。
+
+## 7. 缺陷台账（`docs/defect-ledger.md`）
+
+| ID | 症状 | 状态 | 证据 |
+| --- | --- | --- | --- |
+| D-01 | 24 条「同肤色双人 ❤」索引键错配（`get` 返回错误肤色组合） | fixed | `emoji_test.mbt` `regression D-01` + oracle 骨架断言 |
+| D-02 | 生成器输出类型与入库契约不一致（`Array[Int]` vs `Array[Int32]`），再生成即漂移 | fixed | `data/gen.mbtx`（重生成后逐字节一致） |
+| D-03 | `get("❤")` 命中而 `extract("a❤b")` 为空（两入口语义不一致，未披露） | open（已披露） | `extract_test.mbt` D-03 用例 + GAP-7；0.4.0 评估归一化 |
+| D-04 | 变异 job 仅 `workflow_dispatch`，PR 可零覆盖合入 | fixed | `.github/workflows/ci.yml`（夜间 schedule + `metrics.mjs --check`） |
+
+## 8. 门禁与复现命令
+
+```bash
+moon fmt --check                                   # 含 scripts/*.mbtx
+moon check --deny-warn --target all                # 四目标零警告
+moon info && git diff --exit-code -- '*.mbti'      # 契约零漂移
+moon test --target native                          # 121 用例
+moon test --target js|wasm|wasm-gc                 # 便携目标（各 121）
+node scripts/metrics.mjs --check --repeat 2 --base HEAD   # p / cΔ / 覆盖 / Flaky
+node scripts/check_ledger.mjs                      # 台账闭环
+moon run scripts/mutation_test.mbtx                # 46 点变异（慢，可加 -- Mxx）
+moon run scripts/coverage_gate.mbtx                # 快速覆盖率阈值
+node scripts/check_pages.mjs                       # 展示页门禁
+bash scripts/local_ci.sh --quick                   # 内环（跳过变异，含 prove）
+wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/emoji.mbt && ~/.moon/bin/moon prove"
+```
+
+## 9. 结论与遗留
+
+- **结论**：0.3.1 的测试系统从"用例集合"升级为"可执行的四层闭环"——观测自动产出、门禁可失败、缺陷必回归、慢检查降频而非删除。核心 99.6% / 库 97.1% / 变异 46/46 / 4 目标 121 全绿。
+- **遗留（已在台账/边界页登记）**：D-03 语义归一化（0.4.0）；`data/upstream/` 未入库导致 CI 无法复现生成器（本地可复现）；`main` 入口 9 行与 `random()` 系统源 1 行不计覆盖（豁免表已写明）。

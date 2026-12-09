@@ -5,11 +5,34 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # 每日 18:00 UTC（北京时间 02:00）跑外环：变异矩阵
+    - cron: "0 18 * * *"
 
 env:
   MOONBIT_VERSION: latest
 
 jobs:
+  fmt:
+    name: moon fmt --check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit + update registry (retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: |
+            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+            "$HOME/.moon/bin/moon" update
+      - name: moon fmt --check (packages)
+        run: moon fmt --check
+      - name: moon fmt --check (scripts)
+        run: moon fmt --check scripts/coverage_gate.mbtx scripts/mutation_test.mbtx
+
   check:
     name: moon check --deny-warn (4 targets)
     runs-on: ubuntu-latest
@@ -47,6 +70,17 @@ jobs:
         run: moon info
       - name: Fail on .mbti drift
         run: git diff --exit-code
+
+  ledger:
+    name: defect ledger closed-loop check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: check_ledger
+        run: node scripts/check_ledger.mjs
 
   prove:
     name: moon prove (Why3 + Z3)
@@ -133,10 +167,12 @@ jobs:
         run: moon test --target ${{ matrix.target }}
 
   coverage:
-    name: coverage gate (core >= 95%, total >= 90%)
+    name: metrics gate (p / cΔ / coverage / flaky)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install MoonBit + update registry (retry)
         uses: nick-fields/retry@v3
         with:
@@ -147,13 +183,27 @@ jobs:
             curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
             echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
             "$HOME/.moon/bin/moon" update
-      - name: coverage gate
-        run: moon run scripts/coverage_gate.mbtx
+      - name: Fetch base branch for diff coverage
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags origin "+refs/heads/*:refs/remotes/origin/*"
+      - name: metrics + gates
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: node scripts/metrics.mjs --check --repeat 2 --base "$BASE"
+      - name: Upload quality metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics
+          path: |
+            docs/metrics.json
+            docs/metrics.md
 
   mutation:
-    name: mutation testing (manual)
-    if: github.event_name == 'workflow_dispatch'
+    name: mutation 46 points (nightly / manual)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install MoonBit + update registry (retry)

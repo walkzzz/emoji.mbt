@@ -2,7 +2,7 @@
 
 MoonBit 项目：**walkzzz/emoji.mbt** —— 纯 MoonBit emoji 库（API 对齐 Rust `emojis` 0.9.1，Unicode 18.0）。包：根包（查询/分组/肤色/提取/增值 API）+ `data`（生成表）+ `examples/tour` + `verify`（形式化）+ `playground`（浏览器导出）。依赖：`moonbitlang/async`、`moonbitlang/x` 仅开发期脚本（`data/gen.mbtx`）使用；运行时库零 mooncakes 依赖（仅 core）。
 
-> 当前版本 0.3.0：99 测试 × 四目标、核心 98%/库 96% 覆盖、17/17 变异、5 goals proved。
+> 当前版本 0.3.1：121 测试 × 四目标、核心 99.6%（267/268）/库 97.1%（332/342）覆盖、46/46 变异、5 goals proved。
 
 ## One-Line Summary
 
@@ -21,7 +21,9 @@ emoji.mbt 是**纯查表库**（非应用）：码点运算全部在生成期完
 moon check --deny-warn --target all   # 四目标零警告（native/js/wasm/wasm-gc）
 moon test --target native             # 全量测试（黑盒/白盒/属性/CLI/doctest）
 moon test --target js                 # 便携目标；wasm / wasm-gc 同理
-moon run scripts/coverage_gate.mbtx   # 覆盖率门槛：核心 >= 95%，库 >= 90%
+node scripts/metrics.mjs --check      # 状态向量 + 覆盖率/变更覆盖/Flaky 门禁（推荐入口）
+moon run scripts/coverage_gate.mbtx   # 快速覆盖率门槛：核心 >= 95%，库 >= 90%
+node scripts/check_ledger.mjs         # 缺陷台账闭环（D-xx ↔ 回归证据）
 moon run scripts/mutation_test.mbtx   # 变异矩阵：全 KILLED 是回归红线（慢）
 node scripts/check_pages.mjs          # 展示页门禁（构建 JS 产物 + 10 导出 + 语义 + 页面）
 moon fmt                              # 格式化
@@ -50,7 +52,7 @@ wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/emoji.mbt && ~/.moon/bin/moon pro
 - **运行时纯查表**：emoji 的 ZWJ/VS16/肤色修饰符运算全部在生成期完成，禁止运行时解析码点。
 - **形式化"已证明 = 已使用"**：`verify/` 的 `mid_point` / `tone_selectable` / `family_offset` / `version_ge` 必须在主包真实调用；新增证明函数须接入实现。
 - **文档即实现**：语义变更先改 `docs/TEST_REPORT.md` 对应节，再动实现；数字以实测为准（README / CHANGELOG / TEST_REPORT 三处口径一致）。
-- **变异基线**：`scripts/mutation_test.mbtx` 17 变异点全 KILLED（击杀率 100%）是回归红线。
+- **变异基线**：`scripts/mutation_test.mbtx` 46 变异点全 KILLED（击杀率 100%）是回归红线；任何 SURVIVED 必须先补断言（等价变异需在脚本内写明理由）。
 - **0.3.0 索引**：`search_index.mbt`（预计算名称 + 名称哈希）、`extract.mbt`（最长匹配）、`api_extra.mbt`（getter/计数）；新增索引需保持与线性实现一致（有白盒对比测试）。
 - **已知边界见 `docs/known-gaps.md`**（真话台账），README 只写能力不写未兑现承诺。
 - 注释纪律：中英双语 doc 只写非自明语义，禁止零价值注释。

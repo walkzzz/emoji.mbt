@@ -340,3 +340,60 @@ test "random_with: 结果落在默认肤色子集内" {
 test "count: 上游 0.9.1 / Unicode 18.0 默认子集规模" {
   assert_eq(@emoji.count(), 1923)
 }
+
+///|
+test "regression D-01: 同肤色双人 ❤ 未限定键不得映射到相邻肤色" {
+  // 0.3.1 全量 oracle 发现：上游 emojis 0.9.1 unicode.rs 把「同肤色双人 ❤ 序列」的
+  // 最小限定键指向了相邻肤色记录（👨🏼‍❤‍👨🏼 → 👨🏼‍❤️‍👨🏻）。已由 data/gen.mbtx 按骨架重映射修正。
+  let pairs = [
+    ("👨🏼‍❤‍👨🏼", "👨🏼‍❤️‍👨🏼"),
+    ("👨🏽‍❤‍👨🏽", "👨🏽‍❤️‍👨🏽"),
+    ("👨🏾‍❤‍👨🏾", "👨🏾‍❤️‍👨🏾"),
+    ("👨🏿‍❤‍👨🏿", "👨🏿‍❤️‍👨🏿"),
+    ("👩🏼‍❤‍👨🏼", "👩🏼‍❤️‍👨🏼"),
+    ("👩🏼‍❤‍👩🏼", "👩🏼‍❤️‍👩🏼"),
+    ("👩🏽‍❤‍👨🏽", "👩🏽‍❤️‍👨🏽"),
+    ("👩🏽‍❤‍👩🏽", "👩🏽‍❤️‍👩🏽"),
+    ("👩🏾‍❤‍👨🏾", "👩🏾‍❤️‍👨🏾"),
+    ("👩🏾‍❤‍👩🏾", "👩🏾‍❤️‍👩🏾"),
+    ("👩🏿‍❤‍👨🏿", "👩🏿‍❤️‍👨🏿"),
+    ("👩🏿‍❤‍👩🏿", "👩🏿‍❤️‍👩🏿"),
+  ]
+  for pair in pairs {
+    let (key, expected) = pair
+    match @emoji.get(key) {
+      Some(e) => assert_eq(e.glyph, expected)
+      None => assert_true(false)
+    }
+  }
+  // 上下限：MediumLight 族的默认版必须是两端同肤色
+  let e = @emoji.get("👨🏼‍❤‍👨🏼").unwrap()
+  assert_eq(e.skin_tone(), Some(@emoji.MediumLight))
+  assert_eq(e.name(), "couple with heart: man, man, medium-light skin tone")
+}
+
+///|
+test "random_with: 覆盖默认子集全范围（末位下标可达）" {
+  // limit 少 1 的 off-by-one 不会让 6 万次抽样"看起来"异常，只有末位记录永不出现才暴露，
+  // 故直接断言末位默认记录可被抽到，并要求重现覆盖 >= n-20。
+  let seed = b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20"
+  let r : @random.Rand = @random.Rand::chacha8(seed~)
+  let all = @emoji.iter().collect()
+  let n = all.length()
+  let last = all[n - 1].glyph
+  let mut seen_last = false
+  let distinct : Map[String, Unit] = Map([])
+  let mut i = 0
+  while i < 60000 {
+    let e = @emoji.random_with(r).unwrap()
+    if e.glyph == last {
+      seen_last = true
+    }
+    if distinct.length() < n {
+      distinct[e.glyph] = ()
+    }
+    i += 1
+  }
+  assert_true(seen_last)
+  assert_true(distinct.length() >= n - 20)
+}

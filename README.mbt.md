@@ -1,7 +1,7 @@
 # walkzzz/emoji.mbt
 
-![MoonBit](https://img.shields.io/badge/MoonBit-0.3.0-blue)
-![tests](https://img.shields.io/badge/tests-99%20%C3%974%20targets-brightgreen)
+![MoonBit](https://img.shields.io/badge/MoonBit-0.3.1-blue)
+![tests](https://img.shields.io/badge/tests-121%20%C3%974%20targets-brightgreen)
 ![coverage](https://img.shields.io/badge/coverage-96%25%20(library)%20%2F%2098%25%20(core)-brightgreen)
 ![mutation](https://img.shields.io/badge/mutation-17%2F17%20KILLED-brightgreen)
 ![prove](https://img.shields.io/badge/prove-5%20goals%20proved-blueviolet)
@@ -27,10 +27,10 @@ API ported from Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9.1, 
 
 | Dimension | Measured evidence |
 |-----------|-------------------|
-| Tests | **99/99** on native; the same suite is green on js / wasm / wasm-gc |
+| Tests | **121/121** on native; the same suite is green on js / wasm / wasm-gc |
 | Test layers | black-box + white-box + quickcheck properties (fixed seeds) + CLI rendering + executable README doctests |
 | Coverage | core **98%** (265/268), library incl. CLI **96%** (330/342); hard gate core >=95%, library >=90% |
-| Mutation | **17/17 KILLED** (100%, `scripts/mutation_test.mbtx`) |
+| Mutation | **46/46 KILLED** (100%, `scripts/mutation_test.mbtx`) |
 | Formal verification | **5 goals proved** (`moon prove` + Z3 4.8.12; every proven function is really called) |
 | CI | check (4 targets deny-warn) / contract (.mbti drift) / prove / native 3-OS matrix / portable 3 targets / coverage / manual mutation |
 | Benchmarks (native release) | glyph 340 ns · name hash 190 ns · search("face") 130 µs · extract 69 µs · group count 94 ns · 26-tone family 6.95 µs |

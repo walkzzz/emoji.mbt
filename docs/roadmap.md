@@ -39,6 +39,8 @@
 - **文档**：TEST_REPORT / GATE_REPORT / known-gaps / 双 README / CHANGELOG / CONTRIBUTING / SECURITY / CoC / THIRD_PARTY_NOTICES / issue+PR 模板
 - **代码**：iter() 惰性化、二分中点溢出防护（`lo + (hi-lo)/2`）、CLI 渲染纯函数化
 
+| S11 | 0.3.1：测试系统化（四层 L1-L4 + 双环）、19 条全量 oracle、46 点变异、变更覆盖/Flaky/台账门禁、D-01/D-02 修复、CI 分层（fmt/ledger/nightly mutation） | ✅ 完成 2026-12-09 | 待提交 |
+
 ## S10 已交付（0.3.0）
 
 - **API**：`Emoji::name` / `group` / `shortcodes` / `emoji_version` getter、`Version::to_string`、`Group::count`（O(1) 预计算）、`extract(text)`（最长匹配）

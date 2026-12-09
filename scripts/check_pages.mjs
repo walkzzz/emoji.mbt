@@ -91,7 +91,7 @@ check("页面版本 = moon.mod", moonVersion.length > 0 && html.includes(`v${moo
 
 const readme = readFileSync(join(ROOT, "README.md"), "utf8");
 const tests = readme.match(/\|\s*测试\s*\|\s*\*\*(\d+)\/??\d*\*\*/)?.[1] ?? "";
-const coverage = readme.match(/核心包\s*\*\*(\d+)%?\*\*/)?.[1] ?? "";
+const coverage = readme.match(/核心包\s*\*\*(\d+(?:\.\d+)?)%\*\*/)?.[1] ?? "";
 const mutation = readme.match(/\*\*(\d+)\/(\d+) KILLED\*\*/)?.[1] ?? "";
 check("页面测试数 = README", tests.length > 0 && html.includes(`${tests} × 4`), tests);
 check("页面核心覆盖率 = README", coverage.length > 0 && html.includes(`核心覆盖 ${coverage}%`), coverage);
