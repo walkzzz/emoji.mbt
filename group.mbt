@@ -18,7 +18,7 @@ pub(all) enum Group {
 }
 
 ///|
-pub extend Group with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend Group with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend Group with Eq::{not_equal, equal}

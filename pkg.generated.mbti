@@ -70,12 +70,12 @@ pub fn Group::compare(Self, Self) -> Int32
 pub fn Group::count(Self) -> Int32
 pub fn Group::emojis(Self) -> Iter[Emoji]
 pub fn Group::equal(Self, Self) -> Bool
+pub fn Group::ge(Self, Self) -> Bool
+pub fn Group::gt(Self, Self) -> Bool
 pub fn Group::iter() -> Iter[Self]
+pub fn Group::le(Self, Self) -> Bool
+pub fn Group::lt(Self, Self) -> Bool
 pub fn Group::not_equal(Self, Self) -> Bool
-pub fn Group::op_ge(Self, Self) -> Bool
-pub fn Group::op_gt(Self, Self) -> Bool
-pub fn Group::op_le(Self, Self) -> Bool
-pub fn Group::op_lt(Self, Self) -> Bool
 pub fn Group::to_repr(Self) -> @debug.Repr
 pub fn Group::to_string(Self) -> String
 
@@ -110,11 +110,11 @@ pub(all) enum SkinTone {
 }
 pub fn SkinTone::compare(Self, Self) -> Int32
 pub fn SkinTone::equal(Self, Self) -> Bool
+pub fn SkinTone::ge(Self, Self) -> Bool
+pub fn SkinTone::gt(Self, Self) -> Bool
+pub fn SkinTone::le(Self, Self) -> Bool
+pub fn SkinTone::lt(Self, Self) -> Bool
 pub fn SkinTone::not_equal(Self, Self) -> Bool
-pub fn SkinTone::op_ge(Self, Self) -> Bool
-pub fn SkinTone::op_gt(Self, Self) -> Bool
-pub fn SkinTone::op_le(Self, Self) -> Bool
-pub fn SkinTone::op_lt(Self, Self) -> Bool
 pub fn SkinTone::to_repr(Self) -> @debug.Repr
 pub fn SkinTone::to_string(Self) -> String
 
@@ -125,12 +125,12 @@ pub(all) struct Version {
 }
 pub fn Version::compare(Self, Self) -> Int32
 pub fn Version::equal(Self, Self) -> Bool
+pub fn Version::ge(Self, Self) -> Bool
+pub fn Version::gt(Self, Self) -> Bool
+pub fn Version::le(Self, Self) -> Bool
+pub fn Version::lt(Self, Self) -> Bool
 pub fn Version::new(Int32, Int32) -> Self
 pub fn Version::not_equal(Self, Self) -> Bool
-pub fn Version::op_ge(Self, Self) -> Bool
-pub fn Version::op_gt(Self, Self) -> Bool
-pub fn Version::op_le(Self, Self) -> Bool
-pub fn Version::op_lt(Self, Self) -> Bool
 pub fn Version::to_repr(Self) -> @debug.Repr
 pub fn Version::to_string(Self) -> String
 

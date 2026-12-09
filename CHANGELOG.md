@@ -6,22 +6,23 @@
 
 ### Fixed
 
-- **D-01 数据缺陷**：24 条「同肤色双人 ❤ 序列」的 glyph_index 键错配（如 👨🏼‍❤‍👨🏼 指向 👨🏼‍❤️‍👨🏻）。根因在上游 emojis 0.9.1 的离线对角线 +1 偏移；data/gen.mbtx 增加去 VS16 的骨架重映射（修复 24 条，保留 12 条截断键）
-- **D-02 生成器漂移**：data/gen.mbtx 输出的表类型由 Array[Int] 改为 Array[Int32]，重新生成后与入库数据逐字节一致（生成可复现）
-- 随机 API 的 limit=c-1 off-by-one 与 extract 窗口边界由新用例锁定
+- **D-01 数据缺陷**：24 条「同肤色双人 ❤ 序列」的 `glyph_index` 键错配（如 `👨🏼‍❤‍👨🏼` 指向 `👨🏼‍❤️‍👨🏻`）。根因在上游 `emojis 0.9.1` 的离线对角线 +1 偏移；`data/gen.mbtx` 增加去 VS16 的骨架重映射（修复 24 条，保留 12 条截断键）
+- **D-02 生成器漂移**：`data/gen.mbtx` 输出的表类型由 `Array[Int]` 改为 `Array[Int32]`，重新生成后与入库数据逐字节一致（生成可复现）
+- 随机 API 的 `limit=c-1` off-by-one 与 `extract` 窗口边界由新用例锁定
 
 ### Added
 
-- 全量 oracle 白盒集（oracle_wbtest.mbt，19 条）：5,399 个 glyph 键、1,913 个短码、3,963 条记录提取、332 族 × 26 肤色、版本映射与默认子集双向一致
-- scripts/metrics.mjs：状态向量 S(t)=(p, cΔ, d, e, τ, tfb, f) 采集与门禁（通过率 100% / 核心 ≥95% / 库 ≥90% / 变更覆盖 ≥80% / Flaky=0）
-- scripts/check_ledger.mjs：缺陷台账 D-xx ↔ 回归证据双向校验
-- docs/test-strategy.md（四层 L1-L4 + 双环 + 七定律对照 + 豁免表）、docs/defect-ledger.md（D-01…D-04）
+- 全量 oracle 白盒集（`oracle_wbtest.mbt`，19 条）：5,399 个 glyph 键、1,913 个短码、3,963 条记录提取、332 族 × 26 肤色、版本映射与默认子集双向一致
+- `scripts/metrics.mjs`：状态向量 S(t)=(p, cΔ, d, e, τ, tfb, f) 采集与门禁（通过率 100% / 核心 ≥95% / 库 ≥90% / 变更覆盖 ≥80% / Flaky=0）
+- `scripts/check_ledger.mjs`：缺陷台账 D-xx ↔ 回归证据双向校验
+- `docs/test-strategy.md`（四层 L1-L4 + 双环 + 七定律对照 + 豁免表）、`docs/defect-ledger.md`（D-01…D-04）
 
 ### Changed
 
 - 测试 99 → 121；覆盖率核心 98%（265/268）→ 99.6%（267/268），库 96%（330/342）→ 97.1%（332/342）
-- 变异矩阵 17 → 46 点，100% 击杀（scripts/mutation_test.mbtx，支持 -- Mxx 单点复跑）
-- CI：新增 mt / ledger job；coverage 改用 metrics.mjs --check；mutation 由仅手动改为每日 02:00（UTC+8）夜间 + 手动；pre-commit 加 fmt/contract/test/ledger
+- 变异矩阵 17 → 46 点，100% 击杀（`scripts/mutation_test.mbtx`，支持 `-- Mxx` 单点复跑）
+- 适配 core 新命名：`Compare::{op_lt, op_le, op_ge, op_gt}` → `Compare::{lt, le, ge, gt}`（旧名在最新工具链下判为 deprecated，`--deny-warn` 会失败）；`.mbti` 同步更新
+- CI：新增 `fmt` / `ledger` job；`coverage` 改用 `metrics.mjs --check`；`mutation` 由仅手动改为每日 02:00（UTC+8）夜间 + 手动；`pre-commit` 加 fmt/contract/test/ledger
 
 ## [0.3.0] - 2026-11-23
 

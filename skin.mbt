@@ -38,7 +38,7 @@ pub(all) enum SkinTone {
 }
 
 ///|
-pub extend SkinTone with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend SkinTone with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend SkinTone with Eq::{not_equal, equal}

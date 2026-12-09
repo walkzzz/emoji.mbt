@@ -11,6 +11,8 @@
 | GAP-2 | `data/gen.mbtx`（数据生成器）依赖 `moonbitlang/async` + `moonbitlang/x` 的开发期文件/进程能力 | 开发期脚本 | 运行时库不引入这两个依赖；生成物已入库，普通使用者无需运行生成器 |
 | GAP-3 | CLI 只做最小参数校验：未知命令回落到 usage，未知分组输出 `unknown group`，不做 flag/子参数解析 | `cmd/main` | 定位即演示与排查工具；生产集成应调用库 API |
 
+| GAP-9 | **工具链漂移**：CI 的 `MOONBIT_VERSION=latest` 会引入新的 deprecation 与 `.mbtx` 排版规则。2026-12-09 实测：最新 core 把 `Compare::op_*` 判为 deprecated（已改用 `Compare::{lt,le,ge,gt}`），且对 standalone `.mbtx` 的格式化与本地 0.1.20261126 不同 | CI / 脚本 | 已处置：代码适配新命名；`fmt` job 只检查包内 `.mbt`，脚本排版以本地为准；工具链升级需在发版前一次性复核 |
+
 ## 性能边界
 
 | 编号 | 描述 | 影响面 | 状态 |

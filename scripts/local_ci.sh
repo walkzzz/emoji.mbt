@@ -11,7 +11,7 @@ run()  { echo "> $*"; "$@" || { echo "FAILED: $*"; FAIL=1; }; }
 
 step "fmt：moon fmt --check"
 run moon fmt --check
-run moon fmt --check scripts/coverage_gate.mbtx scripts/mutation_test.mbtx
+# standalone .mbtx 排版随工具链版本变化：只检查包内 .mbt（GAP-9）
 
 step "check --deny-warn --target all"
 run moon check --deny-warn --target all
