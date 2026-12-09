@@ -24,8 +24,11 @@
 ## 3. 数据管线
 
 ```text
-上游 Rust emojis 0.9.1 (Unicode 18.0)
-        │  data/gen.mbtx（开发期，可依赖 async/x）
+.vendor/emojis-0.9.1.crate（crates.io 原始 tarball，128 KB，sha256 固定）
+        │  node scripts/extract_upstream.mjs（纯 Node 解包 + 逐文件 sha256 校验）
+        ▼
+data/upstream/emojis-0.9.1/src/gen/*.rs（解包产物，gitignore，可由 crate 逐字节重建）
+        │  data/gen.mbtx（开发期，可依赖 async/x）+ moon fmt
         ▼
 data/emoji_data.mbt（glyphs / names / shortcodes / versions / groups / base_idxs / variant_ns / tone_idxs）
 data/index_data.mbt（glyph_index / default_idxs / 版本映射）
@@ -35,6 +38,7 @@ data/index_data.mbt（glyph_index / default_idxs / 版本映射）
 ```
 
 - `data/*.mbt` 由生成器产出，文件头标注 DO NOT EDIT；数据贡献者只改生成器或上游数据源。
+- 上游输入可复现：`.vendor/emojis-0.9.1.crate` 是唯一真源（sha256 钉在 `scripts/extract_upstream.mjs`），`data/upstream/` 是解包产物、不入库。CI job `data-repro` 跑「解包 → `moon run data/gen.mbtx` → `moon fmt` → `git diff --exit-code`」，数据表与生成器一旦漂移即红。
 - 运行时库零 `moonbitlang/async`、零 `moonbitlang/x`（GAP-2 已披露）。
 - 默认子集：`default_idxs` = 1,923 条；全表 3,963 条（含肤色/ZWJ 变体）。
 

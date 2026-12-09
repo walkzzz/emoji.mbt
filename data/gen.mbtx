@@ -386,10 +386,24 @@ fn emit_key_index(name : String, pairs : Array[(String, Int)], out : StringBuild
 }
 
 ///|
+/// 上游输入缺失时给出可执行提示，而不是让 read_file_to_string 抛裸 IOError。
+/// 输入由 scripts/extract_upstream.mjs 从 .vendor/emojis-0.9.1.crate 解包（见 docs/architecture.md §3）。
+fn read_upstream(path : String) -> String {
+  try {
+    @xfs.read_file_to_string(path)
+  } catch {
+    _ =>
+      fail_ret(
+        "缺少上游输入 " + path + "\n  修复：node scripts/extract_upstream.mjs（从 .vendor/emojis-0.9.1.crate 解包）",
+      )
+  }
+}
+
+///|
 async fn main raise {
-  let mod_src = @xfs.read_file_to_string("data/upstream/emojis-0.9.1/src/gen/mod.rs")
-  let uni_src = @xfs.read_file_to_string("data/upstream/emojis-0.9.1/src/gen/unicode.rs")
-  let sc_src = @xfs.read_file_to_string("data/upstream/emojis-0.9.1/src/gen/shortcode.rs")
+  let mod_src = read_upstream("data/upstream/emojis-0.9.1/src/gen/mod.rs")
+  let uni_src = read_upstream("data/upstream/emojis-0.9.1/src/gen/unicode.rs")
+  let sc_src = read_upstream("data/upstream/emojis-0.9.1/src/gen/shortcode.rs")
 
   // 1. 解析 EMOJIS 行
   let glyphs : Array[String] = []

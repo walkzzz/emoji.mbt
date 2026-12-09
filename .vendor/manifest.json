@@ -1,0 +1,119 @@
+{
+  "schema": "vendor-crate@1",
+  "source": "emojis 0.9.1 (crates.io)",
+  "license": "MIT OR Apache-2.0",
+  "crate": "emojis-0.9.1.crate",
+  "sha256": "589871e639330783bc20ad89d32ac1b049e02c273d96c907ca27478c8bc674a2",
+  "files": [
+    {
+      "path": ".cargo/config.toml",
+      "sha256": "00f870632c7a72a4607ca8fd2f30b1a87e450e31fa58127a373663a24b86073e",
+      "bytes": 60
+    },
+    {
+      "path": ".cargo_vcs_info.json",
+      "sha256": "f10d3b35c3ea9cb8e4746fa8789b44404261eb41f82cf287c9bd612ccd6a3c5f",
+      "bytes": 94
+    },
+    {
+      "path": ".github/workflows/build.yaml",
+      "sha256": "95557662ea598e4fdac3da1e47b9d5ce6a52887ef7e0d9ec93f2dfdd8086de04",
+      "bytes": 2351
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "a70ca53ae04f1229e0941068a4bb5a0eb64b27bfe4bf1fb34a14d24df0703395",
+      "bytes": 17
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "82d9c3478090fbf6b6e88af16d470869384981102275587733e4c6566a092404",
+      "bytes": 5163
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "b2b36e6130d50f5446039b8f7777cf8c4af3e22997b53950809ee7955445df38",
+      "bytes": 1616
+    },
+    {
+      "path": "Cargo.toml.orig",
+      "sha256": "912b008f9db88a8a3a06ad4face981d38de79bdda619ef77d4bb06f409d819e0",
+      "bytes": 813
+    },
+    {
+      "path": "LICENSE-APACHE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    {
+      "path": "LICENSE-MIT",
+      "sha256": "f9c4c77baa3828004ee54b8a4f2db2e88ed44a6237a493965bf551fac0fcb62d",
+      "bytes": 1023
+    },
+    {
+      "path": "LICENSE-UNICODE",
+      "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+      "bytes": 1995
+    },
+    {
+      "path": "README.md",
+      "sha256": "e9b181fc8a06e456ac3cd68c4fb3d93fa543fa0394bcd587236f1a8932c7dc0e",
+      "bytes": 5989
+    },
+    {
+      "path": "RELEASES.md",
+      "sha256": "7e985442d323b9980e078385b26a182134623eb21572cc7807b572220ba3de01",
+      "bytes": 11114
+    },
+    {
+      "path": "clippy.toml",
+      "sha256": "7911837ff9fe7f7b0943012c87f11db50daee43763661584536c90e958818e86",
+      "bytes": 14
+    },
+    {
+      "path": "docs/README_TEMPLATE.md",
+      "sha256": "664202c69f9780d0bf307dcadc88d5d4774a35e2cfcb5b04909c76e235bef54a",
+      "bytes": 1823
+    },
+    {
+      "path": "examples/replace.rs",
+      "sha256": "275b1e7ba939d655a22497764e9e8179e74a37b7faf4861e357ecdf3c24dcd2c",
+      "bytes": 2092
+    },
+    {
+      "path": "onedoc.toml",
+      "sha256": "80fb7052e1ed4be02223ffa9f13d1724f3281eac1e696855214da4576cf9ff9b",
+      "bytes": 576
+    },
+    {
+      "path": "src/gen/mod.rs",
+      "sha256": "37dbf1c35fb5c5db5746663476d615010c523888c817456ef2c9361eea60fea3",
+      "bytes": 856243
+    },
+    {
+      "path": "src/gen/shortcode.rs",
+      "sha256": "ef415153363cc12f82efed82e4616df77816297cc3c912060026825e8de1e969",
+      "bytes": 41243
+    },
+    {
+      "path": "src/gen/unicode.rs",
+      "sha256": "76b64412643c1e782ca784588c4b5dbf8326b5430445fabd06275c7ab17a94d7",
+      "bytes": 125761
+    },
+    {
+      "path": "src/lib.rs",
+      "sha256": "61d08d23c1b6e5061cad255c180c8b41316494c5ab344fb5b1a66a4acb71e941",
+      "bytes": 21213
+    },
+    {
+      "path": "tests/serde.rs",
+      "sha256": "1d9be211458572afd57587335dbecbd721f736d88da6c8142cb63e0d712b78f9",
+      "bytes": 1983
+    },
+    {
+      "path": "tests/smoke.rs",
+      "sha256": "67a45ba9911452d3779bb8a67dcea81f9b3e1da5a3edac7e684211cb40c789d4",
+      "bytes": 6652
+    }
+  ]
+}

@@ -13,6 +13,8 @@
 
 | GAP-9 | **工具链漂移**：CI 的 `MOONBIT_VERSION=latest` 会引入新的 deprecation 与 `.mbtx` 排版规则。2026-12-09 实测：最新 core 把 `Compare::op_*` 判为 deprecated（已改用 `Compare::{lt,le,ge,gt}`），且对 standalone `.mbtx` 的格式化与本地 0.1.20261126 不同 | CI / 脚本 | 已处置：代码适配新命名；`fmt` job 只检查包内 `.mbt`，脚本排版以本地为准；工具链升级需在发版前一次性复核 |
 
+| GAP-10 | **上游数据入库方式**：只有 crates.io 原始 tarball `.vendor/emojis-0.9.1.crate`（128 KB）入库，`data/upstream/` 是解包产物、被 gitignore | 想直接读上游 Rust 源码的人；全新克隆 | **已解决**：`node scripts/extract_upstream.mjs` 逐字节还原（crate sha256 钉在脚本内 + `.vendor/manifest.json` 逐文件校验），`data/upstream` 缺失时 `data/gen.mbtx` 直接给出修复命令。CI job `data-repro` 实测：解包 → 生成 → 格式化后 `data/*.mbt` 零差异 |
+
 ## 性能边界
 
 | 编号 | 描述 | 影响面 | 状态 |
@@ -29,6 +31,7 @@
   库（含 CLI）**97.1%**（332/342）；门槛为核心 ≥ 95%、库 ≥ 90%；另有变更覆盖率 ≥80%、Flaky=0 门禁（`scripts/metrics.mjs`）。
 - 变异测试：**46 变异点，击杀率 100%**（`scripts/mutation_test.mbtx`）。
 - 形式化：`moon prove`（WSL + Z3 4.8.12）**5 goals proved / 1 package**。
+- 数据可复现：`.vendor/emojis-0.9.1.crate` → `data/upstream/` → `data/*.mbt` 全链路零差异（CI `data-repro`，2026-12-09 实测）。
 - 基准（native release，`moon bench`）：glyph 340 ns、名称哈希 190 ns、短码 252 ns、
   `search` 130 µs、`extract` 69 µs（4 个 emoji）、分组计数 94 ns、6 肤色族 2.06 µs、
   26 肤色族 6.95 µs。

@@ -24,6 +24,8 @@ moon test --target js                 # 便携目标；wasm / wasm-gc 同理
 node scripts/metrics.mjs --check      # 状态向量 + 覆盖率/变更覆盖/Flaky 门禁（推荐入口）
 moon run scripts/coverage_gate.mbtx   # 快速覆盖率门槛：核心 >= 95%，库 >= 90%
 node scripts/check_ledger.mjs         # 缺陷台账闭环（D-xx ↔ 回归证据）
+node scripts/extract_upstream.mjs     # 从 .vendor/emojis-0.9.1.crate 解包 data/upstream/（sha256 校验）
+moon run data/gen.mbtx && moon fmt    # 重新生成数据表；不改动 = 可复现（CI data-repro 同口径）
 moon run scripts/mutation_test.mbtx   # 变异矩阵：全 KILLED 是回归红线（慢）
 node scripts/check_pages.mjs          # 展示页门禁（构建 JS 产物 + 10 导出 + 语义 + 页面）
 moon fmt                              # 格式化

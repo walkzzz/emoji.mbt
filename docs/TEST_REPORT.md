@@ -184,4 +184,5 @@ wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/emoji.mbt && ~/.moon/bin/moon pro
 ## 9. 结论与遗留
 
 - **结论**：0.3.1 的测试系统从"用例集合"升级为"可执行的四层闭环"——观测自动产出、门禁可失败、缺陷必回归、慢检查降频而非删除。核心 99.6% / 库 97.1% / 变异 46/46 / 4 目标 121 全绿。
-- **遗留（已在台账/边界页登记）**：D-03 语义归一化（0.4.0）；`data/upstream/` 未入库导致 CI 无法复现生成器（本地可复现）；`main` 入口 9 行与 `random()` 系统源 1 行不计覆盖（豁免表已写明）。
+- **遗留（已在台账/边界页登记）**：D-03 语义归一化（0.4.0）；`main` 入口 9 行与 `random()` 系统源 1 行不计覆盖（豁免表已写明）。
+- **已关闭（2026-12-09）**：`data/upstream/` 入库问题——改为 vendor 128 KB 的 crates.io tarball（`.vendor/emojis-0.9.1.crate`）+ `scripts/extract_upstream.mjs` 解包，CI job `data-repro` 实测「解包 → 生成 → 格式化」后 `data/*.mbt` 零差异（见 GAP-10）。

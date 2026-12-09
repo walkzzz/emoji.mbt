@@ -1,3 +1,6 @@
 # 行尾纪律：shell 脚本在 Windows 检出后仍是 LF，否则 git bash / sh 无法执行
 *.sh text eol=lf
 .githooks/* text eol=lf
+
+# vendor 的 crate 是二进制发布物（gzip tar），禁止任何换行/编码转换，否则 sha256 失配
+.vendor/*.crate -text -diff

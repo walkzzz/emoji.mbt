@@ -181,13 +181,13 @@ native, js, wasm and wasm-gc share one pure-MoonBit implementation — no FFI, n
 It is an O(n) case-insensitive substring scan over 1923 names. A name inverted index is a 0.3.0 candidate; see [docs/known-gaps.md](docs/known-gaps.md) GAP-4.
 
 **How do I add emoji or upgrade Unicode?**
-Update the upstream data, regenerate with `moon run data/gen.mbtx`, then run the full gate suite (`moon test`, coverage gate, mutation matrix). Never hand-edit `data/*.mbt`.
+Swap the vendored tarball (`.vendor/emojis-<ver>.crate`), run `node scripts/extract_upstream.mjs --emit-manifest` to unpack it into `data/upstream/`, point `data/gen.mbtx` at the new paths, regenerate with `moon run data/gen.mbtx` + `moon fmt`, then run the full gate suite (`moon test`, coverage gate, mutation matrix). Never hand-edit `data/*.mbt`.
 
 ## Data provenance & licensing
 
 - API design ported from [emojis](https://github.com/rossmacarthur/emojis) 0.9.1 (MIT OR Apache-2.0)
 - Emoji data derived from Unicode 18.0 emoji data (Unicode License v3) and [gemoji](https://github.com/github/gemoji) v4.1.0 (MIT), via the upstream generated tables
-- Regenerate with `moon run data/gen.mbtx`
+- Regenerate: `node scripts/extract_upstream.mjs && moon run data/gen.mbtx && moon fmt`. The upstream crates.io tarball is vendored (`.vendor/emojis-0.9.1.crate`, 128 KB, sha256 pinned in the script + `.vendor/manifest.json`), so the generated tables are byte-reproducible — CI job `data-repro` re-runs the whole path and fails on any drift.
 
 ## License
 

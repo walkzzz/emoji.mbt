@@ -31,6 +31,17 @@ run node scripts/metrics.mjs --check --repeat 2 --base HEAD
 step "ledger：缺陷台账闭环"
 run node scripts/check_ledger.mjs
 
+step "data：vendor crate 解包 + 生成器复现（crate → gen → fmt → diff）"
+if node scripts/extract_upstream.mjs \
+   && moon run data/gen.mbtx >/dev/null 2>&1 \
+   && moon fmt >/dev/null 2>&1; then
+  git diff --exit-code -- data/emoji_data.mbt data/index_data.mbt \
+    || { echo "FAILED: 数据表与生成器输出不一致（勿手改生成物）"; FAIL=1; }
+else
+  echo "FAILED: 数据管线（extract_upstream / gen.mbtx / moon fmt）"
+  FAIL=1
+fi
+
 step "prove：moon prove（WSL 通道——Windows 本地有 \\\\? mkdir bug）"
 WSL_DIR="${WSL_DIR:-/mnt/e/AA_WP/forMoonHankson/emoji.mbt}"
 if command -v wsl >/dev/null 2>&1; then

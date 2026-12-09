@@ -82,6 +82,31 @@ jobs:
       - name: check_ledger
         run: node scripts/check_ledger.mjs
 
+  data-repro:
+    name: data pipeline reproducible (crate → gen → fmt → diff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit + update registry (retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: |
+            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+            "$HOME/.moon/bin/moon" update
+      # data/upstream/ 不入库（解包产物）。唯一真源是 .vendor/emojis-0.9.1.crate：
+      # 解包时校验 crate sha256 + 逐文件 sha256（.vendor/manifest.json），防止 tar 解析回归。
+      - name: Unpack vendored upstream crate
+        run: node scripts/extract_upstream.mjs
+      - name: Regenerate tables, fail on drift
+        run: |
+          moon run data/gen.mbtx
+          moon fmt
+          git diff --exit-code -- data/emoji_data.mbt data/index_data.mbt
+
   prove:
     name: moon prove (Why3 + Z3)
     runs-on: ubuntu-latest

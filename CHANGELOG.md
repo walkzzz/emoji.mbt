@@ -2,6 +2,19 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [Unreleased]
+
+### Added
+
+- **上游数据可复现**：vendor `emojis-0.9.1.crate`（128 KB，crates.io 原始 tarball）至 `.vendor/`，新增 `scripts/extract_upstream.mjs`（纯 Node，零依赖：gunzip + 手写 tar 解析）解包到 `data/upstream/`，crate sha256 钉在脚本内、`.vendor/manifest.json` 逐文件 sha256 校验
+- CI 新增 job `data-repro`：`解包 → moon run data/gen.mbtx → moon fmt → git diff --exit-code`，数据表与生成器漂移即红
+- `data/gen.mbtx` 缺上游输入时输出 `FATAL: 缺少上游输入 …  修复：node scripts/extract_upstream.mjs`，不再抛裸 `IOError`
+
+### Changed
+
+- `data/upstream/` 仍不入库（解包产物）；`.gitattributes` 对 `*.crate` 做二进制标记，防止换行转换破坏 sha256
+- `scripts/local_ci.sh` 增加数据复现步骤；`docs/architecture.md` §3 补全「crate → 解包 → 生成」链路
+
 ## [0.3.1] - 2026-12-09
 
 ### Fixed

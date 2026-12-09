@@ -50,7 +50,7 @@
 | 2 | 零分配迭代视图（100 项 18.8 µs） | 0.4.0 | 性能边界（GAP-5） |
 | 3 | 类型化错误契约 | 0.4.0 | 错误处理 8/10 |
 | 4 | `extract` 未限定序列归一化（D-03 / GAP-7） | 0.4.0 | 语义边界 |
-| 5 | `data/upstream/` 入库以让 CI 复现生成器 | 0.4.0 | 可复现性（D-02 余项） |
+| 5 | ~~`data/upstream/` 入库以让 CI 复现生成器~~ | **已完成（2026-12-09）** | 改为 vendor crate + `scripts/extract_upstream.mjs` + CI job `data-repro`，实测零差异（GAP-10） |
 
 ## 4. 发布前流水线状态（mooncakes 发布场景）
 
