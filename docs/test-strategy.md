@@ -34,7 +34,7 @@ emoji.mbt 是纯查表库：**正确性风险集中在数据表与索引的一�
 | 内环（质量控制） | 每次提交 / PR，分钟级 | fmt → check（四目标）→ `.mbti` 漂移 → test（四目标）→ 覆盖率 → 变更覆盖 | `ci.yml` 的 `fmt`/`check`/`contract`/`test-*`/`coverage`；`scripts/local_ci.sh` |
 | 外环（价值校准） | 每日 / 每周 | 变异矩阵、Flaky 巡检、缺陷台账复盘、阈值调整 | `ci.yml` 的 `mutation`（schedule）、`metrics.mjs --repeat`、`docs/defect-ledger.md` |
 
-稳定条件：内环必须显著快于外环。内环单次全量（native 121 用例 + 覆盖率）实测见 `docs/metrics.json` 的 `tfb_ms`；外环变异矩阵为分钟级（46 个变异点 × 一次全量测试），只在夜间/手动触发，不阻塞开发。
+稳定条件：内环必须显著快于外环。内环单次全量（native 125 用例 + 覆盖率）实测见 `docs/metrics.json` 的 `tfb_ms`；外环变异矩阵为分钟级（46 个变异点 × 一次全量测试），只在夜间/手动触发，不阻塞开发。
 
 ## 3. L1 规范层：分层与准入准出
 
@@ -72,7 +72,7 @@ emoji.mbt 是纯查表库：**正确性风险集中在数据表与索引的一�
 
 | 分量 | 采集方式 | 0.3.1 基线 | 门禁 |
 | --- | --- | --- | --- |
-| p 通过率 | `moon test --target native` | 121/121 | 100% |
+| p 通过率 | `moon test --target native` | 125/125 | 100% |
 | cΔ 变更覆盖 | `metrics.mjs`：cobertura 行命中 ∩ `git diff` 变更行 | 见 `docs/metrics.json` | ≥80% |
 | d 缺陷密度 | 台账 D-xx / 千行 | 见台账（本库缺陷集中在数据层） | 趋势不升 |
 | e 逃逸率 | 下游 issue / 上游数据 errata 回流 | 本库无线上遥测；以「上游 errata 是否被本地 oracle 提前捕获」为代理 | 新增逃逸必须补 oracle |
@@ -110,7 +110,7 @@ emoji.mbt 是纯查表库：**正确性风险集中在数据表与索引的一�
 | 定律 | 本项目表现 | 对策 |
 | --- | --- | --- |
 | L1 反馈延迟 | 全量 native + 覆盖率 = 秒级；四目标 + 变异 = 分钟级 | 变异留在夜间，内环只跑必要项 |
-| L2 分层经济 | 单测为主（121），无 E2E 依赖；CLI 用纯函数白盒 | 不引入重型集成层 |
+| L2 分层经济 | 单测为主（125），无 E2E 依赖；CLI 用纯函数白盒 | 不引入重型集成层 |
 | L3 覆盖必要不充分 | 覆盖率 98% 仍存在 24 条索引错配（D-01） | 全量 oracle + 46 变异点互补 |
 | L4 门禁适配 | 变异曾只在 `workflow_dispatch`，等于无门禁（D-04） | 夜间 schedule + 发版前强制 |
 | L5 信噪比 | 无 Flaky；属性测试固定种子 | `metrics.mjs` 重复运行监测 f |
@@ -138,7 +138,7 @@ emoji.mbt 是纯查表库：**正确性风险集中在数据表与索引的一�
 ```bash
 moon fmt --check                         # 格式门禁
 moon check --deny-warn --target all      # 四目标零警告
-moon test --target native                # 全量 121 用例
+moon test --target native                # 全量 125 用例
 node scripts/metrics.mjs --check         # 状态向量 + 变更覆盖 + Flaky 门禁
 moon run scripts/coverage_gate.mbtx      # 核心 95% / 库 90%
 moon run scripts/mutation_test.mbtx      # 46 变异点，100% 击杀（慢）
