@@ -297,9 +297,32 @@ test "shortcode: 空短码数组返回 None" {
 }
 
 ///|
-test "get_by_name: 大小写敏感且空串不命中" {
-  assert_true(@emoji.get_by_name("Rocket") is None)
+test "get_by_name: 大小写/分隔符宽容回退（0.3.2）" {
+  let exact = @emoji.get_by_name("grinning face").unwrap()
+  assert_eq(exact.glyph, "😀")
+  // 大小写不敏感
+  assert_eq(@emoji.get_by_name("Grinning Face").unwrap().glyph, exact.glyph)
+  assert_eq(@emoji.get_by_name("GRINNING FACE").unwrap().glyph, exact.glyph)
+  // gemoji / shortcode 风格分隔符等价于空格
+  assert_eq(@emoji.get_by_name("grinning_face").unwrap().glyph, exact.glyph)
+  assert_eq(@emoji.get_by_name("grinning-face").unwrap().glyph, exact.glyph)
+  // 精确键仍走原语义
+  assert_eq(@emoji.get_by_name("rocket").unwrap().glyph, "🚀")
+  assert_eq(@emoji.get_by_name("Rocket").unwrap().glyph, "🚀")
+  // 真实不存在 / 空串仍不命中
+  assert_true(@emoji.get_by_name("zz-no-such-name") is None)
   assert_true(@emoji.get_by_name("") is None)
+}
+
+///|
+test "get_by_shortcode: 大小写不敏感回退（0.3.2）" {
+  let lower = @emoji.get_by_shortcode("rocket").unwrap()
+  assert_eq(lower.glyph, "🚀")
+  assert_eq(@emoji.get_by_shortcode("Rocket").unwrap().glyph, lower.glyph)
+  assert_eq(@emoji.get_by_shortcode("ROCKET").unwrap().glyph, lower.glyph)
+  // 未登记短码与空串仍不命中
+  assert_true(@emoji.get_by_shortcode("no-such-code") is None)
+  assert_true(@emoji.get_by_shortcode("") is None)
 }
 
 ///|

@@ -2,16 +2,25 @@
 // 基于数据表 default_idxs（默认肤色子集，CLDR 顺序）。
 
 ///|
-/// 按名称精确查询 emoji（默认肤色子集内的 CLDR 名称，如 "rocket"）；
+/// 按名称查询 emoji（默认肤色子集内的 CLDR 名称，如 "rocket"）；
 /// 多个同名时返回 CLDR 顺序第一个。
 ///
-/// Lookup an emoji by exact CLDR name within the default skin tone subset.
-/// Returns the first match in CLDR order.
-/// (MoonBit-specific, @since 0.1.0 moonbit)
+/// 0.3.2 起对精确匹配失败做宽容回退：大小写不敏感，且 `_` / `-` 等价于空格
+/// （`"Grinning Face"`、`"grinning_face"`、`"grinning-face"` 均命中 `grinning face`）。
+/// 命中精确键时仍走哈希快路径，行为与 0.3.1 完全一致。
+///
+/// Lookup an emoji by CLDR name within the default skin tone subset.
+/// Exact match first (hash fast path); on a miss it retries case-insensitively,
+/// treating `_` and `-` as spaces. Returns the first match in CLDR order.
+/// (MoonBit-specific, @since 0.1.0 moonbit; tolerant fallback since 0.3.2)
 pub fn get_by_name(name : String) -> Emoji? {
   match name_hash().get(name) {
     Some(idx) => Some(emoji_at(idx))
-    None => None
+    None =>
+      match name_norm_hash().get(normalize_name(name)) {
+        Some(idx) => Some(emoji_at(idx))
+        None => None
+      }
   }
 }
 

@@ -1,9 +1,9 @@
 # walkzzz/emoji.mbt
 
-![MoonBit](https://img.shields.io/badge/MoonBit-0.3.1-blue)
-![tests](https://img.shields.io/badge/tests-121%20%C3%974%20targets-brightgreen)
-![coverage](https://img.shields.io/badge/coverage-97.1%25%20(total)%20%2F%2099.6%25%20(core)-brightgreen)
-![mutation](https://img.shields.io/badge/mutation-46%2F46%20KILLED-brightgreen)
+![MoonBit](https://img.shields.io/badge/MoonBit-0.3.2-blue)
+![tests](https://img.shields.io/badge/tests-125%20%C3%974%20targets-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-97.3%25%20(total)%20%2F%2099.7%25%20(core)-brightgreen)
+![mutation](https://img.shields.io/badge/mutation-50%2F50%20KILLED-brightgreen)
 ![prove](https://img.shields.io/badge/prove-5%20goals%20proved-blueviolet)
 ![targets](https://img.shields.io/badge/targets-native%20%7C%20js%20%7C%20wasm%20%7C%20wasm--gc-informational)
 ![license](https://img.shields.io/badge/license-Apache--2.0-green)
@@ -23,6 +23,7 @@ API 设计移植自 Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9
 - CLDR 顺序全量迭代（仅默认肤色）与分组迭代；`iter()` 惰性求值
 - 肤色家族：迭代全部变体（最多 26 种组合）或选择指定肤色
 - MoonBit 增值 API（`@since 0.1.0 moonbit`）：`count` / `get_by_name` / `search` / `random` / `random_with` / `iter_version_ge` / `Group::to_string` / `SkinTone::to_string`
+- 0.3.2：查询入口语义对齐——`get_by_name` 精确未命中时回退大小写/`_`/`-` 归一（`"Grinning_Face"` 命中 `grinning face`），`get_by_shortcode` 大小写不敏感；删除两处不可达去重分支（名称唯一性不变量保证）；变异矩阵扩到 50 点，全 KILLED
 - 0.3.1：测试系统化——121 用例（含 19 条全量 oracle 与随机全范围断言）、46 点变异矩阵 100% 击杀、变更覆盖率/Flaky/缺陷台账门禁；修复 24 条索引错配（D-01）与生成器可复现性（D-02）
 - 0.3.0：`Emoji::name` / `group` / `shortcodes` / `emoji_version` getter；`Version::to_string`；`Group::count`（O(1)）
 - 0.3.0：`extract(text)` 文本提取（最长匹配，支持肤色/ZWJ/旗帜）；名称哈希 O(1)、search 预计算小写
@@ -33,10 +34,10 @@ API 设计移植自 Rust [`emojis`](https://github.com/rossmacarthur/emojis) 0.9
 
 | 维度 | 实测证据 |
 |------|----------|
-| 测试 | **121/121**（native）；js / wasm / wasm-gc 同测试集全绿 |
+| 测试 | **125/125**（native）；js / wasm / wasm-gc 同测试集全绿 |
 | 测试层次 | 黑盒 + 白盒 + quickcheck 属性（固定 seed）+ CLI 渲染白盒 + README 可执行 doctest |
-| 覆盖率 | 核心包 **99.6%**（267/268），库（含 CLI）**97.1%**（332/342）；硬门槛核心 ≥95%、库 ≥90%、变更覆盖 ≥80%、Flaky=0 |
-| 变异测试 | **46/46 KILLED**（击杀率 100%，`scripts/mutation_test.mbtx`） |
+| 覆盖率 | 核心包 **99.7%**（289/290），库（含 CLI）**97.3%**（354/364）；硬门槛核心 ≥95%、库 ≥90%、变更覆盖 ≥80%、Flaky=0 |
+| 变异测试 | **50/50 KILLED**（击杀率 100%，`scripts/mutation_test.mbtx`） |
 | 形式化验证 | **5 goals proved**（`moon prove` + Z3 4.8.12；证明函数均被实现真实调用） |
 | CI | check（四目标 deny-warn）/ contract（.mbti 漂移）/ prove / native 三平台矩阵 / 便携三目标 / coverage / 手动 mutation |
 | 基准（native release） | glyph 340 ns · 名称哈希 190 ns · search("face") 130 µs · extract 69 µs · 分组计数 94 ns · 26 肤色族 6.95 µs |
@@ -88,7 +89,7 @@ test "skin tones" {
 | `get(s)` | `get(s)` | O(log n) 按字符查询，容忍缺 FE0F |
 | `get_by_shortcode(s)` | `get_by_shortcode(s)` | O(log n) 按短码查询 |
 | `count()` | — | 默认子集总数 |
-| `get_by_name(name)` | — | CLDR 名称精确查询（0.3.0 起 O(1) 哈希） |
+| `get_by_name(name)` | — | 名称查询：精确命中 O(1)；未命中回退大小写 / `_` / `-` 归一（0.3.2） |
 | `search(term)` | — | 名称子串搜索（预计算小写，130 µs） |
 | `extract(text)` | — | 从文本提取全部 emoji（最长匹配，0.3.0） |
 | `random()` / `random_with(r)` | — | 随机取一个（chacha8 可复现） |
@@ -190,7 +191,7 @@ trigram 倒排索引是 0.4.0 候选（见 [docs/known-gaps.md](docs/known-gaps.
 moon check --deny-warn --target all   # 四目标零警告
 moon test --target native             # 全量测试
 moon run scripts/coverage_gate.mbtx   # 覆盖率门槛（核心 ≥95% / 库 ≥90%）
-moon run scripts/mutation_test.mbtx   # 变异矩阵（46/46 KILLED，慢）
+moon run scripts/mutation_test.mbtx   # 变异矩阵（50/50 KILLED，慢）
 node scripts/check_pages.mjs          # 展示页门禁（10 导出 + 语义 + 页面）
 bash scripts/local_ci.sh --quick      # 本地 CI（含 prove）
 ```

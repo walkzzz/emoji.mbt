@@ -9,7 +9,7 @@ import {
 
 // emoji.mbt 变异矩阵（运行：moon run scripts/mutation_test.mbtx）
 // 对每个变异：生成变异源文件 → moon test → 判定 KILLED/SURVIVED → 恢复 → 汇总
-// 0.3.1 起：45 个变异点（覆盖查询/元数据/肤色/分组/增值/索引/提取/CLI/形式化谓词），
+// 0.3.2 起：50 个变异点（覆盖查询/元数据/肤色/分组/增值/索引/提取/CLI/形式化谓词/宽容查找），
 // 每个 old_sub 必须恰好出现一次，否则判 ERROR（防止「变异没打上」被记成击杀）。
 // Mutation testing for emoji.mbt: mutate one unique source line, run the full
 // suite, classify KILLED/SURVIVED, restore, then print the summary.
@@ -231,9 +231,9 @@ let mutations : Array[Mutation] = [
   {
     id: "M29",
     file: "search_index.mbt",
-    old_sub: "if !hash.contains(key) {",
-    new_sub: "if hash.contains(key) {",
-    desc: "name hash dedup inverted",
+    old_sub: "        hash[@data.emojis_names[idx]] = idx",
+    new_sub: "        hash[@data.emojis_names[idx]] = idx + 1",
+    desc: "name hash stores the neighbouring record",
   },
   {
     id: "M30",
@@ -358,6 +358,35 @@ let mutations : Array[Mutation] = [
     new_sub: "\"count\" => render_ls(args)",
     desc: "CLI count dispatch routed to ls",
   },
+  // ---- 0.3.2 宽容查找（D-05）----
+  {
+    id: "M47",
+    file: "search_index.mbt",
+    old_sub: "  name.to_lower().replace_all(old=\"_\", new=\" \").replace_all(old=\"-\", new=\" \")",
+    new_sub: "  name.to_lower()",
+    desc: "normalize_name drops underscore/hyphen folding",
+  },
+  {
+    id: "M48",
+    file: "search_index.mbt",
+    old_sub: "  name.to_lower().replace_all(old=\"_\", new=\" \").replace_all(old=\"-\", new=\" \")",
+    new_sub: "  name.replace_all(old=\"_\", new=\" \").replace_all(old=\"-\", new=\" \")",
+    desc: "normalize_name drops lowercasing",
+  },
+  {
+    id: "M49",
+    file: "query.mbt",
+    old_sub: "      let lower = s.to_lower()",
+    new_sub: "      let lower = s",
+    desc: "shortcode fallback compares the original string again",
+  },
+  {
+    id: "M50",
+    file: "extra.mbt",
+    old_sub: "    None =>\n      match name_norm_hash().get(normalize_name(name)) {\n        Some(idx) => Some(emoji_at(idx))\n        None => None\n      }",
+    new_sub: "    None => None",
+    desc: "get_by_name drops the tolerant fallback",
+  },
 ]
 
 ///|
@@ -427,6 +456,33 @@ async fn main raise {
     "verify/core.mbt",
     "cmd/main/main.mbt",
   ]
+  // D-06 修复：进程被杀（Ctrl-C / 超时 / 机器重启）会把变异体留在源码里，
+  // 之后的测试崩溃看起来像「代码坏了」。故引入写前日志：命中变异体前把原文
+  // 落到 journal，恢复后打 CLEAN；下次启动若发现 journal 未清，先自动还原。
+  let journal = "_mut_journal.txt"
+  let clean_tag = "== CLEAN ==\n"
+  match (try {
+    Some(@fs.read_file(journal).text())
+  } catch {
+    _ => None
+  }) {
+    Some(text) =>
+      if text.has_prefix(clean_tag) {
+        ()
+      } else {
+        let nl = match text.find("\n") {
+          Some(i) => i
+          None => panic()
+        }
+        let path = text.substring(start=0, end=nl)
+        let body = text.substring(start=nl + 1)
+        @fs.write_file(path, body)
+        @fs.write_file(journal, clean_tag)
+        println("RECOVERED: 上一次变异运行被中断，已还原 \{path}（D-06）")
+      }
+    None => ()
+  }
+  @fs.write_file(journal, clean_tag)
   let sources : Map[String, String] = Map([])
   for f in files {
     let content = @fs.read_file(f).text() catch { _ => panic() }
@@ -444,7 +500,10 @@ async fn main raise {
       continue
     }
     let original = sources.get(m.file).unwrap_or("")
-    let hits = count_occurrences(original, m.old_sub)
+    // 行尾归一（D-07）：工作区文件可能是 CRLF（core.autocrlf=true），
+    // 多行 old_sub 用 LF 书写，直接比对会「模式出现 0 次」而被误判 ERROR。
+    let normalized = original.replace_all(old="\r\n", new="\n")
+    let hits = count_occurrences(normalized, m.old_sub)
     if hits != 1 {
       errors += 1
       results.push(
@@ -452,9 +511,13 @@ async fn main raise {
       )
       continue
     }
-    let mutated = replace_once(original, m.old_sub, m.new_sub)
+    let mutated = replace_once(normalized, m.old_sub, m.new_sub)
+    // 写前日志：先落原文，再落变异体；恢复后重新标 CLEAN
+    @fs.write_file(journal, "\{m.file}\n\{original}")
     @fs.write_file(m.file, mutated)
     let (code, detail) = run_tests()
+    @fs.write_file(m.file, original)
+    @fs.write_file(journal, clean_tag)
     if code == 0 {
       survived += 1
       results.push("\{m.id}: SURVIVED — \{m.desc}")
@@ -462,7 +525,14 @@ async fn main raise {
       killed += 1
       results.push("\{m.id}: KILLED — \{m.desc} \{detail}")
     }
-    @fs.write_file(m.file, original)
+  }
+  // 还原自检（D-06）：逐文件字节比对快照，任何漂移都视为门禁失败
+  let drift : Array[String] = []
+  for f in files {
+    let now = @fs.read_file(f).text() catch { _ => panic() }
+    if now != sources.get(f).unwrap_or("") {
+      drift.push(f)
+    }
   }
   let (final_code, _) = run_tests()
   for r in results {
@@ -472,6 +542,11 @@ async fn main raise {
   println(
     "killed=\{killed} survived=\{survived} errors=\{errors} total=\{mutations.length()}",
   )
+  if drift.length() > 0 {
+    println("FATAL: 还原后源码漂移（\{drift.length()} 个文件）：\{drift.join(", ")}")
+    panic()
+  }
+  println("restore verified: \{files.length()} files byte-identical to snapshot")
   if final_code == 0 {
     println("baseline restored: tests green")
   } else {

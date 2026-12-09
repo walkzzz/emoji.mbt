@@ -31,12 +31,39 @@ fn name_hash() -> Map[String, Int32] {
       let hash : Map[String, Int32] = Map([])
       for i in 0..<@data.default_idxs.length() {
         let idx = @data.default_idxs[i]
-        let key = @data.emojis_names[idx]
-        if !hash.contains(key) {
-          hash[key] = idx
-        }
+        // 默认子集名称唯一（白盒不变量测试保证），故无需去重分支
+        hash[@data.emojis_names[idx]] = idx
       }
       name_hash_cache[0] = Some(hash)
+      hash
+    }
+  }
+}
+
+///|
+/// 名称归一化：小写 + `_` / `-` 视为空格，供 `get_by_name` 的宽容回退使用
+/// （gemoji/shortcode 风格的 `grinning_face` 与 CLDR 的 `grinning face` 等价）。
+fn normalize_name(name : String) -> String {
+  name.to_lower().replace_all(old="_", new=" ").replace_all(old="-", new=" ")
+}
+
+///|
+/// 惰性缓存：归一化名称 → 默认子集下标（碰撞保留 CLDR 顺序首个）。
+/// 只在精确匹配失败时构建，精确路径零额外成本。
+let name_norm_hash_cache : Array[Map[String, Int32]?] = [None]
+
+///|
+fn name_norm_hash() -> Map[String, Int32] {
+  match name_norm_hash_cache[0] {
+    Some(hash) => hash
+    None => {
+      let hash : Map[String, Int32] = Map([])
+      for i in 0..<@data.default_idxs.length() {
+        let idx = @data.default_idxs[i]
+        // 归一化后仍唯一（同一不变量测试），无需去重分支
+        hash[normalize_name(@data.emojis_names[idx])] = idx
+      }
+      name_norm_hash_cache[0] = Some(hash)
       hash
     }
   }

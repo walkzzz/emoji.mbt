@@ -15,6 +15,22 @@
 - `data/upstream/` 仍不入库（解包产物）；`.gitattributes` 对 `*.crate` 做二进制标记，防止换行转换破坏 sha256
 - `scripts/local_ci.sh` 增加数据复现步骤；`docs/architecture.md` §3 补全「crate → 解包 → 生成」链路
 
+## [0.3.2] - 2026-12-09
+
+### Fixed
+
+- **D-05 入口语义不一致**：`get_by_name` 走大小写敏感的名称哈希、`get_by_shortcode` 二分精确，而 `search` 走小写子串——`search "Grinning Face"` 有结果、`find "Grinning Face"` 却 `not found`。修复：`search_index.mbt` 新增 `normalize_name()`（`to_lower` + `_`/`-` → 空格）与惰性 `name_norm_hash()`；`get_by_name` 精确未命中时回退归一化哈希；`get_by_shortcode` 未命中时用小写重查
+- **删除两处不可达去重分支**：`search_index.mbt` 建索引时的 `if !hash.contains(key)` 恒真——默认子集 1,923 条名称原始与归一化后均唯一（0 碰撞），改为直接赋值并新增「名称唯一性不变量」测试守住前提（变异 M29 由此从等价变异恢复为可击杀）
+
+### Added
+
+- 测试 121 → 125：`get_by_name` 大小写/分隔符宽容回退、`get_by_shortcode` 大小写不敏感回退、`normalize_name` 单测、名称唯一性不变量、CLI `find` 与 `search` 语义对齐
+- 变异矩阵 46 → 50 点（M47 normalize 去 `_`/`-` 折叠、M48 normalize 去小写、M49 短码回退比较原串、M50 get_by_name 去回退），100% 击杀
+
+### Changed
+
+- 覆盖率核心 99.6%（267/268）→ **99.7%**（289/290），库 97.1%（332/342）→ **97.3%**（354/364）；变更覆盖 16/16
+
 ## [0.3.1] - 2026-12-09
 
 ### Fixed

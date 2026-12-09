@@ -70,6 +70,17 @@ test "cli: find 未命中与缺参数" {
 }
 
 ///|
+test "cli: find 对大小写/下划线宽容（0.3.2，与 search 语义对齐）" {
+  let expected = render_find(["find", "grinning face"])
+  assert_true(expected.contains("glyph: 😀\n"))
+  assert_eq(render_find(["find", "Grinning Face"]), expected)
+  assert_eq(render_find(["find", "grinning_face"]), expected)
+  assert_eq(render_find(["find", "GRINNING-FACE"]), expected)
+  // 短码大小写
+  assert_true(render_find(["find", "Rocket"]).contains("glyph: 🚀\n"))
+}
+
+///|
 test "cli: show 未限定输入归一 + 无肤色分支" {
   let chip = render_show(["show", "🐿"])
   assert_true(chip.contains("glyph: 🐿️\n"))

@@ -6,3 +6,6 @@ target
 .moonagent/
 data/upstream/
 .repos/
+# 变异器写前日志（D-06）
+_mut_journal.txt
+_mut*.log

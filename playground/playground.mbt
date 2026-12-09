@@ -42,7 +42,7 @@ fn lookup(q : String) -> @emoji.Emoji? {
 ///|
 #export_name("emoji_version")
 pub fn emoji_version() -> String {
-  "0.3.1"
+  "0.3.2"
 }
 
 ///|

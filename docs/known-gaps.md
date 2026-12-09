@@ -23,27 +23,27 @@
 | GAP-5 | `iter()` 已惰性化（不预分配 1,923 元素），但每个元素仍按需构造 `Emoji` 结构（含短码数组引用）；`iter().take(100)` 实测约 18.8 µs | 超高频迭代 | 零分配视图属 0.4.0 API 设计议题 |
 | GAP-6 | 索引均为惰性构建：小写名称/名称哈希（1,923）、glyph 索引（3,963）、分组计数（9）首次调用支付构建成本 | 冷启动 | 基准已预热索引；不影响稳态性能 |
 
-## 测试口径（0.3.1）
+## 测试口径（0.3.2）
 
-- **121/121** 为 native 目标实测（2026-12-09；黑盒 51 + 白盒 43（含 19 条全量 oracle）+ 属性 9 + CLI 13 + doctest 5）。
+- **125/125** 为 native 目标实测（2026-12-09；黑盒 52 + 白盒 45（含 19 条全量 oracle）+ 属性 9 + CLI 14 + doctest 5）。
 - js / wasm / wasm-gc 同样全绿（同一测试集；四目标 `moon check --deny-warn` 零警告）。
-- 覆盖率实测：核心包（排除 CLI / data / examples / playground）**99.6%**（267/268），
-  库（含 CLI）**97.1%**（332/342）；门槛为核心 ≥ 95%、库 ≥ 90%；另有变更覆盖率 ≥80%、Flaky=0 门禁（`scripts/metrics.mjs`）。
-- 变异测试：**46 变异点，击杀率 100%**（`scripts/mutation_test.mbtx`）。
+- 覆盖率实测：核心包（排除 CLI / data / examples / playground）**99.7%**（289/290），
+  库（含 CLI）**97.3%**（354/364）；门槛为核心 ≥ 95%、库 ≥ 90%；另有变更覆盖率 ≥80%、Flaky=0 门禁（`scripts/metrics.mjs`）。
+- 变异测试：**50 变异点，击杀率 100%**（`scripts/mutation_test.mbtx`）。
 - 形式化：`moon prove`（WSL + Z3 4.8.12）**5 goals proved / 1 package**。
 - 数据可复现：`.vendor/emojis-0.9.1.crate` → `data/upstream/` → `data/*.mbt` 全链路零差异（CI `data-repro`，2026-12-09 实测）。
 - 基准（native release，`moon bench`）：glyph 340 ns、名称哈希 190 ns、短码 252 ns、
   `search` 130 µs、`extract` 69 µs（4 个 emoji）、分组计数 94 ns、6 肤色族 2.06 µs、
   26 肤色族 6.95 µs。
 
-## 语义边界（0.3.1）
+## 语义边界（0.3.2）
 
 | 编号 | 描述 | 影响面 | 状态 |
 | --- | --- | --- | --- |
 | GAP-7 | **入口不一致**：`get("❤")` 命中完全限定记录 `❤️`（glyph_index 含上游的"最小限定键"），而 `extract("a❤b")` 返回 `[]`——extract 用记录 glyph 自建索引，只认完全限定形态 | 文本提取；把库当"字符串里找 emoji"用时 | **0.3.1 锁现状并披露**（提取按"具体 glyph"返回是 0.3.0 的既定语义）；0.4.0 评估是否对 extract 做 VS16 归一化回退（需权衡多一次骨架匹配的开销与"提取到的片段能否原样塞回 get"的可逆性）。台账见 `docs/defect-ledger.md` D-03，回归见 `extract_test.mbt`「D-03」用例 |
-| GAP-8 | `get_by_name` 名称精确匹配是**大小写敏感**的，而 `search` 不敏感；两者对同一输入的命中集合可能不同 | 按名字查 | 0.2.0 起的既定行为，0.3.1 补测锁定（`emoji_test.mbt` / `oracle_wbtest.mbt`），不建议依赖不敏感的名字精确查找 |
+| GAP-8 | ~~`get_by_name` 大小写敏感而 `search` 不敏感~~ | 按名字查 | **0.3.2 已关闭**：精确命中仍走 O(1) 哈希；未命中回退到「小写 + `_`/`-`→空格」的归一化哈希，`get_by_shortcode` 同样补大小写回退。回归见 `emoji_test.mbt`「大小写/分隔符宽容回退」与 `search_index_wbtest.mbt` 的唯一性不变量 |
 
-## API 边界（0.3.1）
+## API 边界（0.3.2）
 
 - `Emoji` 字段仍私有：只能通过 getter（`name` / `group` / `shortcodes` / `emoji_version` /
   `unicode_version`）读取；不承诺内部索引字段（`base_idx` / `variant_n` / `tone_idx`）。

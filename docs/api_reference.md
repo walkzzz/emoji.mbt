@@ -16,7 +16,7 @@
 
 ### `pub fn get_by_shortcode(s : String) -> Emoji?`
 
-按 gemoji 短码查询，O(log n)。上游 `get_by_shortcode()`。
+按 gemoji 短码查询，O(log n)。上游 `get_by_shortcode()`。精确未命中时用小写重查一次（0.3.2 起大小写不敏感）。
 
 ### `pub fn count() -> Int32` `moonbit`
 
@@ -24,7 +24,7 @@
 
 ### `pub fn get_by_name(name : String) -> Emoji?` `moonbit`
 
-按 CLDR 名称精确查询（默认肤色子集）；同名时返回 CLDR 顺序第一个。
+按 CLDR 名称查询（默认肤色子集）；同名时返回 CLDR 顺序第一个。精确命中走 O(1) 名称哈希；未命中时回退到「小写 + `_`/`-` → 空格」的归一化哈希（0.3.2 起），故 `"Grinning_Face"` / `"grinning face"` 等写法均命中。
 
 ### `pub fn search(term : String) -> Array[Emoji]` `moonbit`
 
@@ -101,7 +101,7 @@
 | `Emoji::emoji_version` | `(Self) -> Version` | UTS #51 版本 getter |
 | `Group::count` | `(Self) -> Int32` | 分组默认子集计数（O(1)，首次预计算） |
 | `extract` | `(String) -> Array[Emoji]` | 文本提取，最长 16 字符匹配 |
-| `get_by_name` | `(String) -> Emoji?` | 0.3.0 起 O(1) 名称哈希；大小写敏感 |
+| `get_by_name` | `(String) -> Emoji?` | 0.3.0 起 O(1) 名称哈希；0.3.2 起未命中回退大小写 / `_` / `-` 归一 |
 
 语义说明：`extract` 跳过非 emoji 文本；相邻 emoji 不重叠；肤色/ZWJ 序列按具体 glyph 返回。
 

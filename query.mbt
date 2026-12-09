@@ -37,11 +37,25 @@ pub fn get(s : String) -> Emoji? {
 ///|
 /// 按 gemoji 短码查询（O(log n)）。
 ///
+/// 0.3.2 起精确未命中时回退到小写重查（短码表本身全小写），
+/// 使 `"Rocket"` 与 `"rocket"` 等价；与 `search` 的大小写不敏感语义一致。
+///
 /// Lookup an emoji by GitHub shortcode (O(log n)).
+/// Case-insensitive fallback since 0.3.2.
 /// (Upstream `get_by_shortcode()`)
 pub fn get_by_shortcode(s : String) -> Emoji? {
   match binary_search(@data.shortcode_index, s) {
     Some(i) => Some(emoji_at(i))
-    None => None
+    None => {
+      let lower = s.to_lower()
+      if lower == s {
+        None
+      } else {
+        match binary_search(@data.shortcode_index, lower) {
+          Some(i) => Some(emoji_at(i))
+          None => None
+        }
+      }
+    }
   }
 }

@@ -108,7 +108,7 @@ pub static shortcode::MAP: phf::Map<&str, u16> = phf_map! { "grinning" => 0u16, 
 | `count() : Int` | 全量 emoji 数（含默认肤色；= iter().count()，物化为常量） |
 | `random() : Emoji?` / `random_with(r: @random.Rand)` | 随机取一个（chacha8 seed 保证四目标一致） |
 | `Group::to_string()` / `SkinTone::to_string()` | 人类可读名（上游仅 derive Debug；命名遵循上游 Debug 输出，如 `"SmileysAndEmotion"` / `"Medium"`） |
-| `get_by_name(name)` / `search(term)` | name 精确/子串查找（**上游 0.9.1 无此 API，标 @since 0.1.0 moonbit**）；0.3.0 起名称哈希 O(1)、search 预计算小写 |
+| `get_by_name(name)` / `search(term)` | name 查找/子串查找（**上游 0.9.1 无此 API，标 @since 0.1.0 moonbit**）；0.3.0 起名称哈希 O(1)、search 预计算小写；0.3.2 起 `get_by_name` 未命中回退归一化哈希，与 `search` 语义对齐 |
 | `iter_version_ge(v)` / 按 Unicode 版本过滤 | 上游文档推荐用 `unicode_version() < ...` 过滤，MoonBit 版提供直接方法 |
 | `Emoji::name` / `group` / `shortcodes` / `emoji_version` | 元数据 getter（0.3.0；字段仍私有） |
 | `Version::to_string()` | `"16.0"`（0.3.0） |
